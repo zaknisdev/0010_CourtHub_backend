@@ -1,3 +1,4 @@
+const AppError = require('../utils/AppError');
 const { error } = require('../utils/response');
 
 // Express mengenali error handler dari 4 parameter, jadi `next` harus tetap ada.
@@ -5,6 +6,12 @@ const { error } = require('../utils/response');
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
+  }
+
+  // Error yang dilempar dengan sengaja oleh service/middleware
+  if (err instanceof AppError) {
+    if (err.statusCode >= 500) console.error(err);
+    return error(res, err.message, err.statusCode, err.data);
   }
 
   // Unique constraint (dicek lebih dulu karena turunan dari ValidationError)
@@ -24,7 +31,7 @@ const errorHandler = (err, req, res, next) => {
     return error(res, 'Format JSON tidak valid', 400);
   }
 
-  const status = err.status || err.statusCode || 500;
+  const status = err.statusCode || err.status || 500;
   if (status >= 500) {
     console.error(err);
   }

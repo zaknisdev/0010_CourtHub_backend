@@ -1,0 +1,30 @@
+const { rules } = require('../middlewares/validate');
+
+const { required, string, email, minLength, maxLength, matches, sameAs } = rules;
+
+const register = {
+  nama: [required(), string(), maxLength(100)],
+  nim: [required(), matches(/^\d{11}$/, 'harus 11 digit angka')],
+  email: [required(), string(), email(), maxLength(100)],
+  password: [required(), string(), minLength(8)],
+  konfirmasi_password: [required(), sameAs('password', 'tidak sama dengan password')],
+  no_hp: [required(), matches(/^\d{10,15}$/, 'hanya boleh angka, 10-15 digit')],
+  angkatan: [required(), matches(/^\d{4}$/, 'harus angka 4 digit')],
+};
+
+const login = {
+  email: [required(), string()],
+  password: [required(), string()],
+};
+
+const refresh = {
+  refreshToken: [required(), string()],
+};
+
+const changePassword = {
+  password_lama: [required(), string()],
+  password_baru: [required(), string(), minLength(8)],
+  konfirmasi_password: [required(), sameAs('password_baru', 'tidak sama dengan password_baru')],
+};
+
+module.exports = { register, login, refresh, changePassword };

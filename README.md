@@ -17,6 +17,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 .
 ├── .env.example          # Daftar environment variable (tanpa nilai)
 ├── .sequelizerc          # Path config/models/migrations/seeders untuk sequelize-cli
+├── docs/postman/      # Postman collection
 ├── package.json
 ├── uploads/              # File hasil upload (tidak ikut di-commit)
 └── src/
@@ -25,19 +26,25 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     │   └── enums.js      # Nilai enum (role, status, posisi, dll.)
     ├── config/
     │   └── config.js     # Konfigurasi database (development & production)
-    ├── controllers/
+    ├── controllers/      # Ambil input & kirim response
     ├── middlewares/
+    │   ├── auth.js       # authenticate, authorize, requirePasswordChanged
     │   ├── errorHandler.js
-    │   └── notFound.js
+    │   ├── notFound.js
+    │   └── validate.js   # Validasi input sederhana
     ├── migrations/       # 11 migration, satu file per tabel
     ├── models/
     │   ├── index.js      # Loader model Sequelize
     │   └── *.js          # 11 model (User, Schedule, Match, ...)
     ├── routes/
     │   └── index.js      # Router utama (/api)
+    ├── services/         # Logika bisnis
+    ├── validators/       # Skema validasi per modul
     ├── seeders/          # Seeder akun Pengurus pertama
     └── utils/
-        └── response.js   # Helper format response seragam
+        ├── AppError.js    # Error dengan status HTTP
+        ├── response.js   # Helper format response seragam
+        └── token.js      # JWT access/refresh + hash token
 ```
 
 Semua response API memakai format:
@@ -75,6 +82,24 @@ Server listen di `0.0.0.0`, jadi HP di jaringan Wi-Fi yang sama bisa mengakses l
 | `npm run db:migrate` | Menjalankan semua migration |
 | `npm run db:seed` | Menjalankan semua seeder |
 | `npm run db:reset` | Undo semua migration, migrate ulang, lalu seed |
+
+## API Auth
+
+Base URL: `http://localhost:3000/api`. Endpoint bertanda **Bearer** butuh header `Authorization: Bearer <accessToken>`.
+
+| Method | Path | Auth | Keterangan |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Publik | Daftar anggota baru (role ANGGOTA, status MENUNGGU). Notifikasi dikirim ke semua Pengurus aktif. |
+| POST | `/auth/login` | Publik | Login dengan email & password. Mengembalikan `accessToken` (15 menit), `refreshToken` (7 hari), dan data user. |
+| POST | `/auth/refresh` | Publik | Tukar `refreshToken` dengan pasangan token baru (rotasi; token lama tidak berlaku lagi). |
+| POST | `/auth/logout` | Bearer | Mencabut refresh token. |
+| GET | `/auth/me` | Bearer | Data user yang sedang login. |
+| PUT | `/auth/password` | Bearer | Ganti password (`password_lama`, `password_baru`, `konfirmasi_password`). Refresh token dicabut. |
+| GET | `/auth/pengurus-only` | Bearer (PENGURUS) | Route percobaan untuk tes 403, akan dihapus. |
+
+Error validasi mengembalikan 400 dengan `data` berisi daftar `{ field, message }`.
+
+Postman collection ada di `docs/postman/CourtHub.postman_collection.json`. Request Login dan Refresh otomatis menyimpan token ke collection variable `accessToken` / `refreshToken`.
 
 ## Database
 
