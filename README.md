@@ -21,18 +21,21 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 ├── uploads/              # File hasil upload (tidak ikut di-commit)
 └── src/
     ├── app.js            # Entry point Express
+    ├── constants/
+    │   └── enums.js      # Nilai enum (role, status, posisi, dll.)
     ├── config/
     │   └── config.js     # Konfigurasi database (development & production)
     ├── controllers/
     ├── middlewares/
     │   ├── errorHandler.js
     │   └── notFound.js
-    ├── migrations/
+    ├── migrations/       # 11 migration, satu file per tabel
     ├── models/
-    │   └── index.js      # Loader model Sequelize
+    │   ├── index.js      # Loader model Sequelize
+    │   └── *.js          # 11 model (User, Schedule, Match, ...)
     ├── routes/
     │   └── index.js      # Router utama (/api)
-    ├── seeders/
+    ├── seeders/          # Seeder akun Pengurus pertama
     └── utils/
         └── response.js   # Helper format response seragam
 ```
@@ -72,6 +75,47 @@ Server listen di `0.0.0.0`, jadi HP di jaringan Wi-Fi yang sama bisa mengakses l
 | `npm run db:migrate` | Menjalankan semua migration |
 | `npm run db:seed` | Menjalankan semua seeder |
 | `npm run db:reset` | Undo semua migration, migrate ulang, lalu seed |
+
+## Database
+
+PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
+
+| # | Tabel | Model | Isi |
+| --- | --- | --- | --- |
+| 1 | `users` | User | Akun pengurus & anggota (role, status, posisi, nomor punggung) |
+| 2 | `schedules` | Schedule | Jadwal latihan |
+| 3 | `attendance_sessions` | AttendanceSession | Sesi presensi per jadwal (kode 6 karakter) |
+| 4 | `attendances` | Attendance | Presensi anggota per sesi |
+| 5 | `matches` | Match | Pertandingan & skor |
+| 6 | `match_rosters` | MatchRoster | Pemain yang didaftarkan per pertandingan |
+| 7 | `player_stats` | PlayerStat | Statistik pemain per pertandingan |
+| 8 | `fees` | Fee | Iuran per periode |
+| 9 | `fee_payments` | FeePayment | Pembayaran iuran per anggota + verifikasi |
+| 10 | `ai_analyses` | AiAnalysis | Riwayat analisis AI (evaluasi, latihan, starting 5) |
+| 11 | `notifications` | Notification | Notifikasi untuk pengguna |
+
+### Migrate & seed
+
+1. Pastikan `DATABASE_URL` di `.env` sudah benar, lalu isi data akun Pengurus pertama:
+   ```
+   SEED_PENGURUS_NAMA=
+   SEED_PENGURUS_NIM=
+   SEED_PENGURUS_EMAIL=
+   SEED_PENGURUS_PASSWORD=
+   SEED_PENGURUS_NO_HP=
+   SEED_PENGURUS_ANGKATAN=
+   ```
+2. Buat semua tabel:
+   ```bash
+   npm run db:migrate
+   ```
+3. Buat akun Pengurus pertama (aman dijalankan berulang; dilewati kalau email sudah ada):
+   ```bash
+   npm run db:seed
+   ```
+4. Cek di Supabase Dashboard → **Table Editor**: 11 tabel di atas muncul (plus `SequelizeMeta` yang mencatat migration), dan tabel `users` berisi 1 akun dengan role `PENGURUS` dan status `AKTIF`.
+
+> `npm run db:reset` menghapus **semua** tabel beserta datanya lalu membuat ulang. Jangan dipakai di database yang sudah berisi data asli.
 
 ## Progres Mingguan
 
