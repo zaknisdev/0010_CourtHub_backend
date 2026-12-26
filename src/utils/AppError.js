@@ -24,8 +24,8 @@ class AppError extends Error {
     return new AppError(message, 404);
   }
 
-  static conflict(message) {
-    return new AppError(message, 409);
+  static conflict(message, data = null) {
+    return new AppError(message, 409, data);
   }
 }
 

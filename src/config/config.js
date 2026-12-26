@@ -12,6 +12,9 @@ const baseConfig = {
     },
   },
   logging: false,
+  // Default Sequelize 5 membuat 50 presensi bersamaan melewati target 2 detik (NFR-PERF-3, 5).
+  // Pooler Supabase (session mode) menerima maksimal 15 koneksi dari semua proses sekaligus.
+  pool: { max: 10 },
   define: {
     underscored: true,
     timestamps: true,

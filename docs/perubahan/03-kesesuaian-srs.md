@@ -44,13 +44,26 @@ Keadaan 26 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perila
 | REQ-SCH-6 Notifikasi dan pengingat | **Sebagian** | Pengingat 2 jam belum ada (F11) |
 | REQ-SCH-7 Cari dan filter | Sesuai | |
 
+## Presensi (3.4)
+
+| Kebutuhan | Status backend | Catatan |
+| --- | --- | --- |
+| REQ-ATT-1 Buka dan tutup sesi | Sesuai | Hanya pada hari jadwal, satu sesi per jadwal (F17) |
+| REQ-ATT-2 Kode unik dan QR | Sesuai | Backend mengirim isi QR; gambarnya dibuat aplikasi Android (F17) |
+| REQ-ATT-3 Presensi lewat QR atau kode | Sesuai | |
+| REQ-ATT-4 Tolak presensi ganda dan kode salah | Sesuai | |
+| REQ-ATT-5 Lima status | Sesuai | F16; alur persetujuan izin berbeda (F15) |
+| REQ-ATT-6 Koreksi manual | Sesuai | F18 |
+| REQ-ATT-7 Rekap per anggota dan periode | Sesuai | F19 |
+| REQ-ATT-8 Riwayat sendiri | Sesuai | F19 |
+
 ## Fitur yang API-nya belum dibuat
 
 Tabel databasenya sudah ada, tetapi endpoint-nya belum:
 
-- Presensi (REQ-ATT), pertandingan (REQ-MTC), statistik (REQ-STA), iuran (REQ-FEE)
+- Pertandingan (REQ-MTC), statistik (REQ-STA), iuran (REQ-FEE)
 - Analisis AI (REQ-AI)
-- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran dan jadwal sudah disimpan di database, tetapi belum bisa dibaca lewat API.
+- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, dan presensi sudah disimpan di database, tetapi belum bisa dibaca lewat API.
 
 Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap dari modul di atas.
 
@@ -62,7 +75,7 @@ Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap 
 | NFR-SEC-2 Token dan peran di tiap endpoint | Sesuai | Untuk endpoint yang sudah ada |
 | NFR-SEC-3 Rahasia di `.env` | Sesuai | `.env` diabaikan git dan tidak pernah di-commit |
 | NFR-SEC-4 Anonimisasi data AI | Belum | Menunggu modul AI |
-| NFR-SEC-5 Kode presensi per sesi | Belum | Menunggu modul presensi |
+| NFR-SEC-5 Kode presensi per sesi | Sesuai | F17 |
 | NFR-SEC-6 Refresh token di-hash dan dicabut | Sesuai | F10 |
 | NFR-SEC-7 ORM dan validasi input | Sesuai | Untuk endpoint yang sudah ada |
 | NFR-SEC-8 Persetujuan data pribadi | Belum di backend | Persetujuan saat registrasi tidak dicatat di database |
@@ -87,6 +100,10 @@ Teks berikut bisa dipakai kalau SRS diperbarui ke versi berikutnya. PDF SRS v0.6
 | REQ-MBR-9 (baru) | Pengurus harus dapat mengaktifkan kembali anggota yang nonaktif. |
 | REQ-SCH-3 | Sistem harus mendukung jadwal berulang mingguan **selama 1-12 minggu; setiap jadwal dalam seri dikelola sendiri-sendiri**. |
 | REQ-SCH-6 | ... saat jadwal dibuat, diubah, dibatalkan, **atau dihapus** ... |
+| 3.4.2 langkah 3 | Anggota mengajukan Izin/Sakit dengan alasan, sistem mencatat **statusnya dan memberi tahu Pengurus; Pengurus dapat mengoreksinya**. |
+| REQ-ATT-5 | ... **Status Terlambat diberikan jika presensi dilakukan lebih dari 15 menit setelah jam mulai**. |
+| REQ-ATT-6 | Pengurus harus dapat mengoreksi **dan mencatat** status presensi secara manual. |
+| REQ-ATT-7 | ... **persentase = (hadir + terlambat) / jumlah sesi yang sudah ditutup** ... |
 | Kamus Data `users.foto_path` | Path file relatif terhadap folder `uploads/`, contoh `profiles/<uuid>.jpg` |
 | Activity Diagram Registrasi | Tentukan cara calon anggota yang ditolak mengetahui hasilnya (F5) |
 | Revision History | Tambahkan baris versi baru beserta ringkasan perubahan di atas |

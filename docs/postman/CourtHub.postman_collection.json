@@ -36,6 +36,18 @@
     {
       "key": "tanggalJadwal",
       "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "kodePresensi",
+      "value": ""
+    },
+    {
+      "key": "attendanceId",
+      "value": ""
     }
   ],
   "item": [
@@ -1594,6 +1606,577 @@
               ]
             },
             "description": "409 jika jadwal sudah punya sesi presensi."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Presensi",
+      "item": [
+        {
+          "name": "Buka Sesi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"sessionId\", data.session.id);",
+                  "  pm.collectionVariables.set(\"kodePresensi\", data.session.kode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schedule_id\": {{scheduleId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions"
+              ]
+            },
+            "description": "Khusus Pengurus. scheduleId harus jadwal hari ini (WIB). sessionId dan kodePresensi tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Sesi Aktif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions",
+                "active"
+              ]
+            },
+            "description": "Semua role. data null jika tidak ada sesi terbuka hari ini. Kode hanya muncul untuk Pengurus."
+          },
+          "response": []
+        },
+        {
+          "name": "Scan Presensi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"COURTHUB:{{kodePresensi}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attendance/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "scan"
+              ]
+            },
+            "description": "Semua role; presensi dicatat untuk pemilik accessToken. Kode polos 6 karakter juga diterima."
+          },
+          "response": []
+        },
+        {
+          "name": "Ajukan Izin/Sakit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": {{sessionId}},\n  \"status\": \"IZIN\",\n  \"alasan\": \"Ada ujian susulan\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attendance/permission",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "permission"
+              ]
+            },
+            "description": "Semua role. status IZIN atau SAKIT, alasan minimal 5 karakter, hanya saat sesi terbuka."
+          },
+          "response": []
+        },
+        {
+          "name": "Riwayat Saya",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/me?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "dari",
+                  "value": "2026-12-01",
+                  "disabled": true
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Semua role. Default 30 hari terakhir."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Sesi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "terbuka",
+                  "disabled": true
+                },
+                {
+                  "key": "dari",
+                  "value": "2026-12-01",
+                  "disabled": true
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. status: terbuka atau ditutup."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Sesi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const [pertama] = pm.response.json().data.attendances;",
+                  "  if (pertama) pm.collectionVariables.set(\"attendanceId\", pertama.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. attendanceId tersimpan dari presensi pertama, jika ada."
+          },
+          "response": []
+        },
+        {
+          "name": "Catat Manual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"attendanceId\", pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{memberId}},\n  \"status\": \"HADIR\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions/{{sessionId}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions",
+                "{{sessionId}}",
+                "records"
+              ]
+            },
+            "description": "Khusus Pengurus. Untuk anggota yang belum punya catatan di sesi ini. attendanceId tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Koreksi Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SAKIT\",\n  \"alasan\": \"Surat dokter\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/attendance/records/{{attendanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "records",
+                "{{attendanceId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. alasan wajib untuk IZIN dan SAKIT. Anggota mendapat notifikasi."
+          },
+          "response": []
+        },
+        {
+          "name": "Tutup Sesi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/sessions/{{sessionId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "sessions",
+                "{{sessionId}}",
+                "close"
+              ]
+            },
+            "description": "Khusus Pengurus. User AKTIF yang belum presensi menjadi ALPA. Tidak bisa dibuka lagi."
+          },
+          "response": []
+        },
+        {
+          "name": "Rekap Kehadiran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attendance/recap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attendance",
+                "recap"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-12-01",
+                  "disabled": true
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "budi",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. Default 30 hari terakhir; hanya sesi yang sudah ditutup yang dihitung."
           },
           "response": []
         }

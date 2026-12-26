@@ -8,7 +8,7 @@ Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahka
 
 | Dokumen | Isi |
 | --- | --- |
-| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, dan jadwal, serta teknologi |
+| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, dan presensi, serta teknologi |
 | [02-keamanan.md](02-keamanan.md) | Rate limiting, helmet, CORS, batas password, algoritma JWT |
 | [03-kesesuaian-srs.md](03-kesesuaian-srs.md) | Status tiap kebutuhan SRS dan usulan teks revisi SRS |
 
@@ -32,6 +32,11 @@ Jenis: **Beda** = tidak sama dengan SRS; **Rinci** = SRS tidak menyebut detailny
 | F12 | Jadwal berulang disimpan sebagai jadwal terpisah, 1-12 minggu | REQ-SCH-3 | Rinci | Ubah/batal/hapus berlaku per jadwal |
 | F13 | Notifikasi juga saat jadwal dihapus, dan Pengurus ikut menerima | REQ-SCH-6 | Tambahan | Notifikasi tambahan |
 | F14 | Aturan tambahan tambah/ubah/lihat jadwal | REQ-SCH-1, 4, 7 | Rinci | Pesan 400/409 baru |
+| F15 | Izin/sakit langsung tercatat, tanpa langkah persetujuan | 3.4.2, Activity Diagram Izin/Sakit | Beda | Pengurus mengoreksi kalau tidak setuju |
+| F16 | Terlambat = lewat 15 menit dari jam mulai | REQ-ATT-5 | Rinci | Status datang dari server |
+| F17 | Kode presensi hanya dikirim ke Pengurus | REQ-ATT-2, NFR-SEC-5 | Rinci | Aplikasi Anggota tidak bisa menampilkan kode |
+| F18 | Pencatatan manual dan aturan koreksi | REQ-ATT-6 | Tambahan | Endpoint `/attendance/sessions/:id/records` |
+| F19 | Rumus rekap dan rentang default 30 hari | REQ-ATT-7, 8 | Rinci | Kirim `dari`/`sampai` untuk rentang lain |
 | T1 | Express 5, bukan Express 4 | 4.3 | Beda | Tidak ada |
 | T2 | Butuh Node.js 22 ke atas, bukan 20 LTS | 2.4, 4.3 | Beda | Tidak ada |
 | T3 | `bcryptjs`, bukan `bcrypt` | 4.3 | Beda | Tidak ada |

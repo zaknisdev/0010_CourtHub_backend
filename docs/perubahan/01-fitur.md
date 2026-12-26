@@ -138,6 +138,44 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 
 **File:** `src/validators/schedule.validators.js`, `src/services/schedule.service.js`, `src/utils/tanggal.js`
 
+## Presensi
+
+### F15. Izin dan sakit langsung tercatat
+
+- **SRS:** 3.4.2 menyebut sistem "mencatat pengajuan untuk disetujui Pengurus".
+- **Dibuat:** pengajuan langsung tersimpan sebagai IZIN atau SAKIT dan Pengurus AKTIF mendapat notifikasi. Tidak ada status "menunggu persetujuan". Kalau tidak setuju, Pengurus mengoreksi statusnya dan anggota mendapat notifikasi.
+- **Alasan:** Kamus Data hanya mengenal lima status presensi, tanpa penanda persetujuan. Alur ini mengikuti rincian tugas modul presensi.
+- **Aturan tambahan:** alasan 5-500 karakter, dan hanya bisa diajukan saat sesi terbuka.
+
+### F16. Batas terlambat
+
+- **SRS:** ada status Terlambat, tetapi batasnya tidak disebut; alur 3.4.2 hanya menyebut "Hadir".
+- **Dibuat:** TERLAMBAT jika scan lebih dari 15 menit setelah jam mulai (WIB). Tepat 15 menit masih HADIR. Nilainya ada di `src/constants/attendance.js`.
+
+### F17. Kode presensi
+
+- **SRS:** kode unik per sesi, hanya berlaku selama sesi terbuka.
+- **Dibuat:** 6 karakter acak dari huruf besar dan angka tanpa 0, O, 1, I, L. Isi QR: `COURTHUB:<kode>`. Satu jadwal hanya punya satu sesi, dan sesi yang sudah ditutup tidak bisa dibuka lagi.
+- **Kode hanya dikirim ke Pengurus.** `GET /attendance/sessions/active` untuk Anggota tidak memuat kode, supaya anggota tidak bisa presensi tanpa melihat QR di tempat latihan.
+- **Batasan:** anggota di lokasi tetap bisa meneruskan kodenya ke teman. Sesi yang lupa ditutup juga tetap menerima scan di hari berikutnya sampai Pengurus menutupnya.
+
+### F18. Catat manual dan koreksi
+
+- **SRS:** REQ-ATT-6 hanya menyebut koreksi status.
+- **Dibuat:**
+  - Pengurus bisa mencatat presensi anggota AKTIF yang belum punya catatan, misalnya karena tidak membawa HP;
+  - pencatatan dan koreksi boleh dilakukan setelah sesi ditutup;
+  - koreksi mengganti `alasan` dengan yang dikirim (kosong kalau tidak dikirim), sedangkan `waktu` tidak berubah;
+  - menyimpan data yang sama tidak mengirim notifikasi.
+
+### F19. Rekap dan riwayat
+
+- **SRS:** rekap kehadiran per anggota dan per periode beserta persentasenya, tanpa rumus.
+- **Dibuat:** (hadir + terlambat) / total sesi yang sudah ditutup × 100, satu desimal. Izin dan sakit tidak dihitung hadir. Tanpa filter: 30 hari terakhir, untuk rekap maupun riwayat.
+- **Akibat:** total sesi sama untuk semua anggota, jadi anggota yang baru bergabung ikut dibagi dengan sesi sebelum mereka masuk. Sesi dari jadwal yang kemudian dibatalkan juga tetap dihitung kalau sesinya ditutup.
+
+**File:** `src/services/attendance.service.js`, `src/validators/attendance.validators.js`, `src/routes/attendance.routes.js`, `src/constants/attendance.js`
+
 ## Teknologi
 
 ### T1. Express 5

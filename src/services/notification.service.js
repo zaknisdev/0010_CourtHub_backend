@@ -1,21 +1,31 @@
 const { User, Notification } = require('../models');
 
-// Satu notifikasi untuk setiap user berstatus AKTIF (Pengurus maupun Anggota).
-// Kirim `transaction` supaya notifikasi ikut batal kalau perubahan datanya gagal disimpan.
-// Mengembalikan jumlah penerima.
-const kirimKeSemuaAnggotaAktif = async (judul, isi, tipe, transaction) => {
+// Untuk semua fungsi di sini: kirim `transaction` supaya notifikasi ikut batal kalau perubahan
+// datanya gagal disimpan. Mengembalikan jumlah penerima.
+
+const kirimKeUser = async (userIds, judul, isi, tipe, transaction) => {
+  if (userIds.length === 0) return 0;
+  await Notification.bulkCreate(
+    userIds.map((userId) => ({ user_id: userId, judul, isi, tipe })),
+    { transaction, validate: true }
+  );
+  return userIds.length;
+};
+
+const kirimKeUserAktif = async (filter, judul, isi, tipe, transaction) => {
   const users = await User.findAll({
-    where: { status: 'AKTIF' },
+    where: { ...filter, status: 'AKTIF' },
     attributes: ['id'],
     transaction,
   });
-  if (users.length === 0) return 0;
-
-  await Notification.bulkCreate(
-    users.map((user) => ({ user_id: user.id, judul, isi, tipe })),
-    { transaction, validate: true }
-  );
-  return users.length;
+  return kirimKeUser(users.map((user) => user.id), judul, isi, tipe, transaction);
 };
 
-module.exports = { kirimKeSemuaAnggotaAktif };
+// Semua user berstatus AKTIF (Pengurus maupun Anggota)
+const kirimKeSemuaAnggotaAktif = (judul, isi, tipe, transaction) =>
+  kirimKeUserAktif({}, judul, isi, tipe, transaction);
+
+const kirimKePengurusAktif = (judul, isi, tipe, transaction) =>
+  kirimKeUserAktif({ role: 'PENGURUS' }, judul, isi, tipe, transaction);
+
+module.exports = { kirimKeUser, kirimKeSemuaAnggotaAktif, kirimKePengurusAktif };

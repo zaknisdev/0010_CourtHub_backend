@@ -257,4 +257,15 @@ const remove = (id) =>
     }
   });
 
-module.exports = { list, getById, create, update, cancel, remove };
+module.exports = {
+  list,
+  getById,
+  create,
+  update,
+  cancel,
+  remove,
+  // dipakai modul presensi
+  lockSchedule,
+  punyaSesi,
+  teksJadwal,
+};

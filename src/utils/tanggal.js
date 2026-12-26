@@ -21,6 +21,9 @@ const sekarangWib = (now = new Date()) => {
   return { tanggal: `${p.year}-${p.month}-${p.day}`, jam: `${p.hour}:${p.minute}` };
 };
 
+// Kebalikannya: tanggal + jam WIB menjadi Date. WIB selalu UTC+7, tanpa daylight saving.
+const waktuWib = (tanggal, jam) => new Date(`${tanggal}T${jam}+07:00`);
+
 const toUtc = (tanggal) => new Date(`${tanggal}T00:00:00Z`);
 const toTanggal = (date) => date.toISOString().slice(0, 10);
 
@@ -56,6 +59,7 @@ const formatJam = (jam) => String(jam).slice(0, 5);
 
 module.exports = {
   sekarangWib,
+  waktuWib,
   isTanggalValid,
   tambahHari,
   rentangBulan,

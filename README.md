@@ -27,6 +27,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 └── src/
     ├── app.js            # Entry point Express
     ├── constants/
+    │   ├── attendance.js # Batas terlambat, format kode & QR presensi
     │   └── enums.js      # Nilai enum (role, status, posisi, dll.)
     ├── config/
     │   └── config.js     # Konfigurasi database (development & production)
@@ -161,6 +162,29 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 
 Setiap jadwal memuat `punyaSesiPresensi` (boolean). Tanggal dan jam selalu waktu Jakarta (WIB). Tambah, ubah, batal, dan hapus mengirim notifikasi tipe `JADWAL` ke semua user AKTIF; jadwal berulang cukup satu notifikasi per user, dan menghapus jadwal yang sudah lewat atau sudah dibatalkan tidak mengirim notifikasi.
 
+## API Presensi
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/attendance/sessions/active` | Semua role | Sesi yang sedang terbuka hari ini dan presensi milik user, atau `null`. `kode` dan `qrText` hanya dikirim ke Pengurus. |
+| POST | `/attendance/scan` | Semua role | Body `{ kode }`: kode 6 karakter atau isi QR `COURTHUB:<kode>`, huruf besar/kecil bebas. HADIR, atau TERLAMBAT jika lewat 15 menit dari jam mulai. 400 kode salah; 409 sesi ditutup atau sudah presensi. |
+| POST | `/attendance/permission` | Semua role | Ajukan izin/sakit: `{ session_id, status: IZIN\|SAKIT, alasan }`, alasan minimal 5 karakter, hanya saat sesi terbuka. |
+| GET | `/attendance/me` | Semua role | Riwayat sendiri dan ringkasannya. Query: `dari`, `sampai`, `page`, `limit`. |
+| POST | `/attendance/sessions` | PENGURUS | Buka sesi: `{ schedule_id }`. Hanya pada hari jadwal, satu sesi per jadwal. Mengembalikan `{ session, qrText }`. |
+| GET | `/attendance/sessions` | PENGURUS | Daftar sesi. Query: `status` (`terbuka`/`ditutup`), `dari`, `sampai`, `page`, `limit`. |
+| GET | `/attendance/sessions/:id` | PENGURUS | Sesi, ringkasan, `attendances`, dan `belum_presensi` (kosong jika sesi sudah ditutup). |
+| PATCH | `/attendance/sessions/:id/close` | PENGURUS | Tutup sesi. User AKTIF yang belum presensi menjadi ALPA. |
+| POST | `/attendance/sessions/:id/records` | PENGURUS | Catat manual: `{ user_id, status, alasan? }`. Boleh juga setelah sesi ditutup. 409 jika sudah punya catatan. |
+| PATCH | `/attendance/records/:id` | PENGURUS | Koreksi: `{ status, alasan? }`. `alasan` wajib untuk IZIN/SAKIT dan dikosongkan jika tidak dikirim. |
+| GET | `/attendance/recap` | PENGURUS | Rekap per user AKTIF, urut persentase tertinggi. Query: `dari`, `sampai`, `q` (nama/NIM). |
+
+- **Persentase kehadiran** = (hadir + terlambat) / total sesi × 100, satu desimal. Total sesi adalah semua sesi yang **sudah ditutup** dalam rentang itu.
+- Tanpa `dari`/`sampai`, rekap dan riwayat memakai 30 hari terakhir. Rentang memakai tanggal jadwal (WIB).
+- `waktu`, `dibuka_pada`, dan `ditutup_pada` berformat ISO UTC; tanggal dan jam jadwal adalah WIB.
+- Notifikasi (tipe `PENGINGAT`): sesi dibuka ke semua user AKTIF, pengajuan izin/sakit ke Pengurus AKTIF, dan koreksi ke anggota yang bersangkutan.
+
 ## Database
 
 PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
@@ -178,6 +202,8 @@ PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). S
 | 9 | `fee_payments` | FeePayment | Pembayaran iuran per anggota + verifikasi |
 | 10 | `ai_analyses` | AiAnalysis | Riwayat analisis AI (evaluasi, latihan, starting 5) |
 | 11 | `notifications` | Notification | Notifikasi untuk pengguna |
+
+Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan pooler Supabase menerima 15 dari semua proses. Jangan menjalankan dua server ke database yang sama; saat beban tinggi akan muncul error `EMAXCONNSESSION`.
 
 ### Migrate & seed
 
@@ -219,3 +245,4 @@ PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). S
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
 | Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | Selesai, kecuali pengingat 2 jam sebelum latihan |
+| Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | Selesai |
