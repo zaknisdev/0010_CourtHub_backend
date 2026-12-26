@@ -57,13 +57,24 @@ Keadaan 26 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perila
 | REQ-ATT-7 Rekap per anggota dan periode | Sesuai | F19 |
 | REQ-ATT-8 Riwayat sendiri | Sesuai | F19 |
 
+## Pertandingan (3.5)
+
+| Kebutuhan | Status backend | Catatan |
+| --- | --- | --- |
+| REQ-MTC-1 Tambah, ubah, hapus | Sesuai | Tidak bisa dihapus jika sudah punya statistik (F21) |
+| REQ-MTC-2 Isi data pertandingan | Sesuai | |
+| REQ-MTC-3 Roster maksimal 12 pemain aktif | Sesuai | F21 |
+| REQ-MTC-4 Skor per kuarter dan hasil | Sesuai | F20 |
+| REQ-MTC-5 Daftar dan rekor menang-kalah | Sesuai | |
+| REQ-MTC-6 Cari dan filter | Sesuai | |
+
 ## Fitur yang API-nya belum dibuat
 
 Tabel databasenya sudah ada, tetapi endpoint-nya belum:
 
-- Pertandingan (REQ-MTC), statistik (REQ-STA), iuran (REQ-FEE)
+- Statistik (REQ-STA), iuran (REQ-FEE)
 - Analisis AI (REQ-AI)
-- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, dan presensi sudah disimpan di database, tetapi belum bisa dibaca lewat API.
+- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, presensi, dan pertandingan sudah disimpan di database, tetapi belum bisa dibaca lewat API.
 
 Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap dari modul di atas.
 
@@ -104,6 +115,8 @@ Teks berikut bisa dipakai kalau SRS diperbarui ke versi berikutnya. PDF SRS v0.6
 | REQ-ATT-5 | ... **Status Terlambat diberikan jika presensi dilakukan lebih dari 15 menit setelah jam mulai**. |
 | REQ-ATT-6 | Pengurus harus dapat mengoreksi **dan mencatat** status presensi secara manual. |
 | REQ-ATT-7 | ... **persentase = (hadir + terlambat) / jumlah sesi yang sudah ditutup** ... |
+| REQ-MTC-1 | ... menghapus data pertandingan **yang belum memiliki statistik pemain** ... |
+| REQ-MTC-4 | ... skor per kuarter **dan babak tambahan (OT)**; **skor akhir tidak boleh seri** ... |
 | Kamus Data `users.foto_path` | Path file relatif terhadap folder `uploads/`, contoh `profiles/<uuid>.jpg` |
 | Activity Diagram Registrasi | Tentukan cara calon anggota yang ditolak mengetahui hasilnya (F5) |
 | Revision History | Tambahkan baris versi baru beserta ringkasan perubahan di atas |

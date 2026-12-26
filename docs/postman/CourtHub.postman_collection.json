@@ -48,6 +48,10 @@
     {
       "key": "attendanceId",
       "value": ""
+    },
+    {
+      "key": "matchId",
+      "value": ""
     }
   ],
   "item": [
@@ -2177,6 +2181,470 @@
               ]
             },
             "description": "Khusus Pengurus. Default 30 hari terakhir; hanya sesi yang sudah ditutup yang dihitung."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pertandingan",
+      "item": [
+        {
+          "name": "Daftar Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "q",
+                  "value": "elang",
+                  "disabled": true
+                },
+                {
+                  "key": "jenis",
+                  "value": "LIGA",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "SELESAI",
+                  "disabled": true
+                },
+                {
+                  "key": "hasil",
+                  "value": "MENANG",
+                  "disabled": true
+                },
+                {
+                  "key": "dari",
+                  "value": "2026-12-01",
+                  "disabled": true
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Semua role. rekor hanya mengikuti jenis, dari, dan sampai."
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"matchId\", pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lawan\": \"UKM Basket Elang\",\n  \"tanggal\": \"2027-01-09\",\n  \"jam\": \"15:30\",\n  \"lokasi\": \"GOR UMY\",\n  \"jenis\": \"SPARRING\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches"
+              ]
+            },
+            "description": "Khusus Pengurus. jenis: SPARRING, LIGA, atau TURNAMEN. matchId tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}"
+              ]
+            },
+            "description": "Semua role. Termasuk roster dan skor per babak."
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jam\": \"16:00\",\n  \"lokasi\": \"GOR Amongraga\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. Kirim field yang berubah saja."
+          },
+          "response": []
+        },
+        {
+          "name": "Atur Roster",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_ids\": [1, 2, 3, 4, 5]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/roster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "roster"
+              ]
+            },
+            "description": "Khusus Pengurus. Mengganti seluruh roster, maksimal 12 user AKTIF. Sesuaikan id-nya."
+          },
+          "response": []
+        },
+        {
+          "name": "Isi Skor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor_kuarter\": [\n    { \"babak\": \"Q1\", \"tim\": 18, \"lawan\": 15 },\n    { \"babak\": \"Q2\", \"tim\": 20, \"lawan\": 12 },\n    { \"babak\": \"Q3\", \"tim\": 10, \"lawan\": 22 },\n    { \"babak\": \"Q4\", \"tim\": 21, \"lawan\": 19 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/score",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "score"
+              ]
+            },
+            "description": "Khusus Pengurus. Butuh roster minimal 5 pemain. Bisa dikirim ulang untuk koreksi."
+          },
+          "response": []
+        },
+        {
+          "name": "Isi Skor dengan OT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skor_kuarter\": [\n    { \"babak\": \"Q1\", \"tim\": 18, \"lawan\": 18 },\n    { \"babak\": \"Q2\", \"tim\": 20, \"lawan\": 20 },\n    { \"babak\": \"Q3\", \"tim\": 10, \"lawan\": 12 },\n    { \"babak\": \"Q4\", \"tim\": 12, \"lawan\": 10 },\n    { \"babak\": \"OT1\", \"tim\": 9, \"lawan\": 5 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/score",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "score"
+              ]
+            },
+            "description": "Khusus Pengurus. OT1 hanya boleh ada jika skor setelah Q4 seri."
+          },
+          "response": []
+        },
+        {
+          "name": "Batalkan Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasan\": \"Lapangan banjir\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "cancel"
+              ]
+            },
+            "description": "Khusus Pengurus. Hanya untuk pertandingan TERJADWAL. alasan opsional, hanya dikirim di notifikasi."
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. 409 jika sudah punya statistik pemain. Roster ikut terhapus."
           },
           "response": []
         }

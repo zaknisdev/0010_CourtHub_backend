@@ -176,6 +176,35 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 
 **File:** `src/services/attendance.service.js`, `src/validators/attendance.validators.js`, `src/routes/attendance.routes.js`, `src/constants/attendance.js`
 
+## Pertandingan
+
+### F20. Skor
+
+- **SRS:** skor per kuarter dan skor akhir dicatat, sistem menentukan Menang/Kalah. Babak tambahan dan skor seri tidak disebut.
+- **Dibuat:**
+  - Q1-Q4 wajib berurutan, tiap nilai 0-200;
+  - OT1, OT2, dst. (maksimal 10) hanya boleh ada jika skor sebelumnya seri, dan skor akhir tidak boleh seri;
+  - skor akhir selalu dihitung server, bukan diisi sendiri;
+  - roster harus minimal 5 pemain sebelum skor diisi;
+  - skor boleh dikirim ulang untuk koreksi; skor yang sama tidak mengirim notifikasi lagi.
+
+### F21. Roster, batal, dan hapus
+
+- **SRS:** roster maksimal 12 pemain aktif; Pengurus dapat menghapus pertandingan.
+- **Dibuat:**
+  - pemain yang sudah punya statistik tidak bisa dikeluarkan dari roster, dan tetap boleh ada walau akunnya kemudian nonaktif;
+  - pertandingan yang sudah punya statistik tidak bisa dihapus;
+  - hanya pertandingan TERJADWAL yang bisa dibatalkan, dan pembatalan tidak bisa diurungkan;
+  - alasan batal hanya ada di notifikasi karena tabel `matches` tidak punya kolom catatan.
+- **Akibat:** pertandingan SELESAI yang sudah punya statistik tidak bisa dihapus maupun dibatalkan. Pesan "batalkan saja" saat menghapusnya jadi tidak bisa diikuti.
+
+### F22. Notifikasi pertandingan
+
+- **SRS:** 3.5 tidak meminta notifikasi, tetapi Kamus Data menyediakan tipe `PERTANDINGAN`.
+- **Dibuat:** pertandingan baru, hasil, dan pembatalan ke semua user AKTIF; masuk roster ke pemain yang bersangkutan. Mengubah tanggal/jam/lokasi dan menghapus pertandingan **tidak** mengirim notifikasi.
+
+**File:** `src/services/match.service.js`, `src/validators/match.validators.js`, `src/routes/match.routes.js`, `src/constants/match.js`, `src/utils/query.js`
+
 ## Teknologi
 
 ### T1. Express 5

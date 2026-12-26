@@ -28,7 +28,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     ├── app.js            # Entry point Express
     ├── constants/
     │   ├── attendance.js # Batas terlambat, format kode & QR presensi
-    │   └── enums.js      # Nilai enum (role, status, posisi, dll.)
+    │   ├── enums.js      # Nilai enum (role, status, posisi, dll.)
+    │   └── match.js      # Batas roster, babak, dan skor pertandingan
     ├── config/
     │   └── config.js     # Konfigurasi database (development & production)
     ├── controllers/      # Ambil input & kirim response
@@ -51,6 +52,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     └── utils/
         ├── AppError.js    # Error dengan status HTTP
         ├── fileStorage.js # Lokasi & penghapusan file foto
+        ├── query.js      # Pagination, filter tanggal, pencarian teks
         ├── tanggal.js    # Tanggal & jam WIB, format tanggal Indonesia
         ├── response.js   # Helper format response seragam
         ├── token.js      # JWT access/refresh + hash token
@@ -185,6 +187,25 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 - `waktu`, `dibuka_pada`, dan `ditutup_pada` berformat ISO UTC; tanggal dan jam jadwal adalah WIB.
 - Notifikasi (tipe `PENGINGAT`): sesi dibuka ke semua user AKTIF, pengajuan izin/sakit ke Pengurus AKTIF, dan koreksi ke anggota yang bersangkutan.
 
+## API Pertandingan
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/matches` | Semua role | Daftar, terbaru dulu. Query: `q` (nama lawan), `jenis`, `status`, `hasil`, `dari`, `sampai`, `page`, `limit`. Mengembalikan `{ items, pagination, rekor }`. |
+| GET | `/matches/:id` | Semua role | Detail, roster, dan skor per babak. |
+| POST | `/matches` | PENGURUS | Tambah: `lawan`, `tanggal`, `jam` (HH:mm), `lokasi`, `jenis` (SPARRING/LIGA/TURNAMEN). |
+| PUT | `/matches/:id` | PENGURUS | Ubah data di atas; kirim field yang berubah saja. 409 jika sudah dibatalkan. |
+| PUT | `/matches/:id/roster` | PENGURUS | Ganti seluruh roster: `{ user_ids: [] }`, maksimal 12 user AKTIF. 409 jika mengeluarkan pemain yang sudah punya statistik. |
+| PUT | `/matches/:id/score` | PENGURUS | Isi atau koreksi skor: `{ skor_kuarter }`. Status menjadi SELESAI. 409 jika roster kurang dari 5 pemain. |
+| PATCH | `/matches/:id/cancel` | PENGURUS | TERJADWAL → DIBATALKAN. Body opsional `{ alasan }`, hanya dikirim di notifikasi. |
+| DELETE | `/matches/:id` | PENGURUS | Hapus permanen beserta roster. 409 jika sudah punya statistik pemain. |
+
+- **`skor_kuarter`**: `[{ "babak": "Q1", "tim": 18, "lawan": 15 }, ...]`. Q1-Q4 wajib dan berurutan, nilai 0-200. OT1, OT2, dst. (maksimal 10) hanya boleh ada jika skor sebelumnya seri. Skor akhir tidak boleh seri.
+- **`rekor`** (`{ menang, kalah, total_selesai }`) hanya mengikuti filter `jenis`, `dari`, dan `sampai`.
+- Notifikasi (tipe `PERTANDINGAN`): tambah, hasil, dan batal ke semua user AKTIF; roster hanya ke pemain yang baru masuk. Ubah data dan hapus tidak mengirim notifikasi.
+
 ## Database
 
 PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
@@ -246,3 +267,4 @@ Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan 
 | --- | --- | --- |
 | Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | Selesai, kecuali pengingat 2 jam sebelum latihan |
 | Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | Selesai |
+| Pertandingan | Daftar/cari/filter + rekor, tambah, ubah, roster, skor per babak + OT, batalkan, hapus, notifikasi | Selesai |

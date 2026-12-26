@@ -8,7 +8,7 @@ Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahka
 
 | Dokumen | Isi |
 | --- | --- |
-| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, dan presensi, serta teknologi |
+| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, presensi, dan pertandingan, serta teknologi |
 | [02-keamanan.md](02-keamanan.md) | Rate limiting, helmet, CORS, batas password, algoritma JWT |
 | [03-kesesuaian-srs.md](03-kesesuaian-srs.md) | Status tiap kebutuhan SRS dan usulan teks revisi SRS |
 
@@ -37,6 +37,9 @@ Jenis: **Beda** = tidak sama dengan SRS; **Rinci** = SRS tidak menyebut detailny
 | F17 | Kode presensi hanya dikirim ke Pengurus | REQ-ATT-2, NFR-SEC-5 | Rinci | Aplikasi Anggota tidak bisa menampilkan kode |
 | F18 | Pencatatan manual dan aturan koreksi | REQ-ATT-6 | Tambahan | Endpoint `/attendance/sessions/:id/records` |
 | F19 | Rumus rekap dan rentang default 30 hari | REQ-ATT-7, 8 | Rinci | Kirim `dari`/`sampai` untuk rentang lain |
+| F20 | Aturan skor per babak, OT, dan syarat 5 pemain | REQ-MTC-4 | Rinci | Pesan 400/409 baru |
+| F21 | Aturan roster, batal, dan hapus pertandingan | REQ-MTC-1, 3 | Rinci | Pesan 400/409 baru |
+| F22 | Notifikasi pertandingan | - | Tambahan | Notifikasi tipe `PERTANDINGAN` |
 | T1 | Express 5, bukan Express 4 | 4.3 | Beda | Tidak ada |
 | T2 | Butuh Node.js 22 ke atas, bukan 20 LTS | 2.4, 4.3 | Beda | Tidak ada |
 | T3 | `bcryptjs`, bukan `bcrypt` | 4.3 | Beda | Tidak ada |
