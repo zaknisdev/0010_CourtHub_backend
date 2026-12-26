@@ -52,6 +52,10 @@
     {
       "key": "matchId",
       "value": ""
+    },
+    {
+      "key": "statId",
+      "value": ""
     }
   ],
   "item": [
@@ -2645,6 +2649,475 @@
               ]
             },
             "description": "Khusus Pengurus. 409 jika sudah punya statistik pemain. Roster ikut terhapus."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Statistik",
+      "item": [
+        {
+          "name": "Statistik Pertandingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const isi = pm.response.json().data.rows.find((row) => row.stat);",
+                  "  if (isi) pm.collectionVariables.set(\"statId\", isi.stat.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "stats"
+              ]
+            },
+            "description": "Pengurus: seluruh roster. Anggota: hanya barisnya sendiri, 403 jika tidak ada di roster. statId tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Input Statistik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const isi = pm.response.json().data.rows.find((row) => row.stat);",
+                  "  if (isi) pm.collectionVariables.set(\"statId\", isi.stat.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stats\": [\n    {\n      \"user_id\": {{memberId}},\n      \"menit\": 30, \"fgm\": 8, \"fga\": 15, \"tpm\": 2, \"tpa\": 5, \"ftm\": 4, \"fta\": 5,\n      \"oreb\": 2, \"dreb\": 5, \"ast\": 4, \"stl\": 2, \"blk\": 1, \"tov\": 3, \"pf\": 2\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "stats"
+              ]
+            },
+            "description": "Khusus Pengurus. Pertandingan harus SELESAI dan pemain ada di roster. Poin dihitung server. Lihat data.peringatan. statId tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah Satu Baris",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ast\": 6,\n  \"tov\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/stats/{{statId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "{{statId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. Kirim field yang berubah saja."
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Satu Baris",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/{{statId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "{{statId}}"
+              ]
+            },
+            "description": "Khusus Pengurus."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Statistik Pemain",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/players?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "q",
+                  "value": "budi",
+                  "disabled": true
+                },
+                {
+                  "key": "posisi",
+                  "value": "PG",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. Pemain AKTIF yang punya minimal satu statistik."
+          },
+          "response": []
+        },
+        {
+          "name": "Profil Statistik Pemain",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/players/{{memberId}}?n=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "players",
+                "{{memberId}}"
+              ],
+              "query": [
+                {
+                  "key": "n",
+                  "value": "10"
+                },
+                {
+                  "key": "lawan",
+                  "value": "elang",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Pengurus: siapa saja. Anggota: hanya dirinya. n 5-10 untuk tren; lawan hanya menyaring game_log."
+          },
+          "response": []
+        },
+        {
+          "name": "Statistik Saya",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/me?n=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "n",
+                  "value": "10"
+                },
+                {
+                  "key": "lawan",
+                  "value": "elang",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Semua role."
+          },
+          "response": []
+        },
+        {
+          "name": "Leaderboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/leaderboard?kategori=ppg&min_games=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "leaderboard"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "ppg"
+                },
+                {
+                  "key": "min_games",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "jenis",
+                  "value": "LIGA",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Semua role. kategori: ppg, rpg, apg, spg, bpg, fg_pct, tp_pct, ft_pct, eff. Persentase butuh minimal 5 attempt."
+          },
+          "response": []
+        },
+        {
+          "name": "Cari Statistik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/search?q=elang&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "elang"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Pengurus: nama pemain atau nama lawan. Anggota: hanya barisnya sendiri, lewat nama lawan."
           },
           "response": []
         }

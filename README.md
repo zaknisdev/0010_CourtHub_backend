@@ -91,6 +91,7 @@ Server listen di `0.0.0.0`, jadi HP di jaringan Wi-Fi yang sama bisa mengakses l
 | Script | Fungsi |
 | --- | --- |
 | `npm start` | Menjalankan server tanpa nodemon |
+| `npm test` | Unit test perhitungan statistik (tanpa database) |
 | `npm run db:migrate` | Menjalankan semua migration |
 | `npm run db:seed` | Menjalankan semua seeder |
 | `npm run db:reset` | Undo semua migration, migrate ulang, lalu seed |
@@ -206,6 +207,36 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 - **`rekor`** (`{ menang, kalah, total_selesai }`) hanya mengikuti filter `jenis`, `dari`, dan `sampai`.
 - Notifikasi (tipe `PERTANDINGAN`): tambah, ubah, hapus, hasil, dan batal ke semua user AKTIF; roster hanya ke pemain yang baru masuk. Ubah dan hapus hanya diberitahukan jika pertandingan masih TERJADWAL.
 
+## API Statistik
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/matches/:id/stats` | Semua role | Pengurus: seluruh roster. Anggota: hanya barisnya sendiri (403 jika tidak di roster), `total_poin_pemain` dan `peringatan` selalu `null`. |
+| PUT | `/matches/:id/stats` | PENGURUS | Input atau timpa banyak pemain sekaligus: `{ stats: [...] }`. 409 jika pertandingan belum SELESAI, 400 jika pemain tidak di roster. |
+| PUT | `/stats/:statId` | PENGURUS | Ubah satu baris; kirim field yang berubah saja. |
+| DELETE | `/stats/:statId` | PENGURUS | Hapus satu baris. |
+| GET | `/stats/players` | PENGURUS | Pemain AKTIF yang punya statistik + ringkasan. Query: `q` (nama/NIM), `posisi`, `page`, `limit`. |
+| GET | `/stats/players/:userId` | Semua role | Ringkasan, `tren` (`n` 5-10 pertandingan terakhir), dan `game_log` (filter `lawan`). Anggota hanya untuk dirinya. |
+| GET | `/stats/me` | Semua role | Sama seperti di atas untuk user yang login. |
+| GET | `/stats/leaderboard` | Semua role | Query: `kategori` (`ppg`, `rpg`, `apg`, `spg`, `bpg`, `fg_pct`, `tp_pct`, `ft_pct`, `eff`; default `ppg`), `min_games`, `limit`, `jenis`. |
+| GET | `/stats/search` | Semua role | `q`: nama pemain atau lawan. Anggota: hanya barisnya sendiri, lewat nama lawan. |
+
+**Input per pemain:** `user_id`, `menit` (0-60), `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `ast`, `stl`, `blk`, `tov` (0-200), `pf` (0-5). Semua wajib di `PUT /matches/:id/stats`. Tembakan 3 angka (`tpm`/`tpa`) termasuk dalam `fgm`/`fga`. Error menyebut pemain dan field-nya, mis. `stats[2].fgm`.
+
+**Rumus** (dihitung saat dibaca, tidak disimpan, kecuali poin):
+
+| Nilai | Rumus |
+| --- | --- |
+| Poin | 2 × (FGM − TPM) + 3 × TPM + FTM. Dihitung server; `poin` dari client diabaikan. |
+| EFF | (PTS + REB + AST + STL + BLK) − (FGA − FGM) − (FTA − FTM) − TOV |
+| FG%, 3PT%, FT% | total made / total attempt × 100, 1 desimal; `null` jika attempt 0 |
+| PPG, RPG, APG, SPG, BPG, MPG, TPG, EFF rata-rata | total / jumlah pertandingan, 2 desimal |
+
+- **`peringatan`** berisi teks jika total poin pemain berbeda dengan skor tim; datanya tetap tersimpan.
+- **Leaderboard:** nilai sama mendapat rank sama (1, 2, 2, 4). Kategori persentase hanya memuat pemain dengan minimal 5 attempt.
+
 ## Database
 
 PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
@@ -268,3 +299,4 @@ Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan 
 | Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | Selesai, kecuali pengingat 2 jam sebelum latihan |
 | Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | Selesai |
 | Pertandingan | Daftar/cari/filter + rekor, tambah, ubah, roster, skor per babak + OT, batalkan, hapus, notifikasi | Selesai |
+| Statistik pemain | Input box score, ubah/hapus per baris, rata-rata, persentase, EFF, tren, leaderboard, pencarian, unit test | Selesai |

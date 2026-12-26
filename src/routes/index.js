@@ -7,6 +7,7 @@ const matchRoutes = require('./match.routes');
 const memberRoutes = require('./member.routes');
 const profileRoutes = require('./profile.routes');
 const scheduleRoutes = require('./schedule.routes');
+const statRoutes = require('./stat.routes');
 
 const router = express.Router();
 
@@ -27,5 +28,6 @@ router.use('/profile', profileRoutes);
 router.use('/schedules', scheduleRoutes);
 router.use('/attendance', attendanceRoutes);
 router.use('/matches', matchRoutes);
+router.use('/stats', statRoutes);
 
 module.exports = router;

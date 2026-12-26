@@ -8,7 +8,7 @@ Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahka
 
 | Dokumen | Isi |
 | --- | --- |
-| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, presensi, dan pertandingan, serta teknologi |
+| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, presensi, pertandingan, dan statistik, serta teknologi |
 | [02-keamanan.md](02-keamanan.md) | Rate limiting, helmet, CORS, batas password, algoritma JWT |
 | [03-kesesuaian-srs.md](03-kesesuaian-srs.md) | Status tiap kebutuhan SRS dan usulan teks revisi SRS |
 
@@ -40,6 +40,9 @@ Jenis: **Beda** = tidak sama dengan SRS; **Rinci** = SRS tidak menyebut detailny
 | F20 | Aturan skor per babak, OT, dan syarat 5 pemain | REQ-MTC-4 | Rinci | Pesan 400/409 baru |
 | F21 | Aturan roster, batal, dan hapus pertandingan | REQ-MTC-1, 3 | Rinci | Pesan 400/409 baru |
 | F22 | Notifikasi pertandingan | - | Tambahan | Notifikasi tipe `PERTANDINGAN` |
+| F23 | Aturan input statistik; poin dihitung server | REQ-STA-1, 3 | Rinci | `poin` tidak perlu dikirim |
+| F24 | Syarat dan urutan leaderboard | REQ-STA-6 | Rinci | Kategori persentase butuh 5 attempt |
+| F25 | Batas data yang dilihat Anggota | REQ-STA-7 | Rinci | Total poin tim `null` untuk Anggota |
 | T1 | Express 5, bukan Express 4 | 4.3 | Beda | Tidak ada |
 | T2 | Butuh Node.js 22 ke atas, bukan 20 LTS | 2.4, 4.3 | Beda | Tidak ada |
 | T3 | `bcryptjs`, bukan `bcrypt` | 4.3 | Beda | Tidak ada |

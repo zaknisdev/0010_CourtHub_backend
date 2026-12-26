@@ -340,4 +340,16 @@ const remove = (id) =>
     }
   });
 
-module.exports = { list, getById, create, update, setRoster, setScore, cancel, remove };
+module.exports = {
+  list,
+  getById,
+  create,
+  update,
+  setRoster,
+  setScore,
+  cancel,
+  remove,
+  // dipakai modul statistik
+  findMatch,
+  lockMatch,
+};

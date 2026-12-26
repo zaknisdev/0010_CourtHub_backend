@@ -205,6 +205,31 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 
 **File:** `src/services/match.service.js`, `src/validators/match.validators.js`, `src/routes/match.routes.js`, `src/constants/match.js`, `src/utils/query.js`
 
+## Statistik Pemain
+
+### F23. Input statistik
+
+- **SRS:** mencatat box score per pemain; menolak nilai negatif, made melebihi attempt, dan foul lebih dari 5.
+- **Dibuat:** semua itu, ditambah:
+  - poin dihitung server dari FGM, TPM, dan FTM, jadi tidak bisa bertentangan dengan tembakannya;
+  - TPM tidak boleh melebihi FGM dan TPA tidak boleh melebihi FGA, karena tembakan 3 angka termasuk field goal;
+  - menit 0-60, nilai lain maksimal 200;
+  - pertandingan harus SELESAI dan pemain harus ada di roster;
+  - input beberapa pemain disimpan sekaligus: satu salah, semua batal. Pemain yang sudah punya data ditimpa.
+- **Peringatan total poin (REQ-STA-4)** tidak menggagalkan penyimpanan. Peringatan dihitung setiap kali dibaca, jadi ikut berubah kalau skor atau statistik dikoreksi.
+
+### F24. Leaderboard
+
+- **SRS:** papan peringkat per kategori, tanpa syarat minimal.
+- **Dibuat:** hanya pemain AKTIF; nilai sama mendapat rank sama; FG%, 3PT%, dan FT% butuh minimal 5 attempt supaya 1 dari 1 tembakan tidak menjadi 100% di puncak. Bisa disaring menurut jumlah pertandingan minimal dan jenis pertandingan.
+
+### F25. Data yang dilihat Anggota
+
+- **SRS:** Anggota hanya melihat statistik detailnya sendiri dan leaderboard.
+- **Dibuat:** pada statistik pertandingan, Anggota hanya menerima barisnya sendiri. Total poin pemain dan peringatannya dikosongkan, karena dari selisihnya poin pemain lain bisa ditebak.
+
+**File:** `src/services/stat.service.js`, `src/services/statCalc.js`, `src/validators/stat.validators.js`, `src/routes/stat.routes.js`, `src/routes/match.routes.js`
+
 ## Teknologi
 
 ### T1. Express 5

@@ -68,11 +68,25 @@ Keadaan 26 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perila
 | REQ-MTC-5 Daftar dan rekor menang-kalah | Sesuai | |
 | REQ-MTC-6 Cari dan filter | Sesuai | |
 
+## Statistik Pemain (3.6)
+
+| Kebutuhan | Status backend | Catatan |
+| --- | --- | --- |
+| REQ-STA-1 Catat box score | Sesuai | Poin dihitung server (F23) |
+| REQ-STA-2 Rata-rata, persentase, EFF | Sesuai | |
+| REQ-STA-3 Tolak nilai tidak valid | Sesuai | F23 |
+| REQ-STA-4 Peringatan total poin | Sesuai | |
+| REQ-STA-5 Tren 5-10 pertandingan | Sesuai | Backend mengirim datanya; grafiknya bagian Android |
+| REQ-STA-6 Leaderboard | Sesuai | F24 |
+| REQ-STA-7 Batas akses Anggota | Sesuai | F25 |
+| REQ-STA-8 Ubah dan hapus | Sesuai | Dialog konfirmasi bagian Android |
+| REQ-STA-9 Pencarian | Sesuai | |
+
 ## Fitur yang API-nya belum dibuat
 
 Tabel databasenya sudah ada, tetapi endpoint-nya belum:
 
-- Statistik (REQ-STA), iuran (REQ-FEE)
+- Iuran (REQ-FEE)
 - Analisis AI (REQ-AI)
 - Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, presensi, dan pertandingan sudah disimpan di database, tetapi belum bisa dibaca lewat API.
 
@@ -117,6 +131,8 @@ Teks berikut bisa dipakai kalau SRS diperbarui ke versi berikutnya. PDF SRS v0.6
 | REQ-ATT-7 | ... **persentase = (hadir + terlambat) / jumlah sesi yang sudah ditutup** ... |
 | REQ-MTC-1 | ... menghapus data pertandingan **yang belum memiliki statistik pemain** ... |
 | REQ-MTC-4 | ... skor per kuarter **dan babak tambahan (OT)**; **skor akhir tidak boleh seri** ... |
+| REQ-STA-3 | ... **dan tembakan tiga angka melebihi field goal**; **poin dihitung sistem dari FG, 3PT, dan FT**. |
+| REQ-STA-6 | ... **kategori persentase hanya memuat pemain dengan minimal 5 attempt**. |
 | Kamus Data `users.foto_path` | Path file relatif terhadap folder `uploads/`, contoh `profiles/<uuid>.jpg` |
 | Activity Diagram Registrasi | Tentukan cara calon anggota yang ditolak mengetahui hasilnya (F5) |
 | Revision History | Tambahkan baris versi baru beserta ringkasan perubahan di atas |
