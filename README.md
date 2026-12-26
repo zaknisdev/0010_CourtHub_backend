@@ -44,7 +44,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     └── utils/
         ├── AppError.js    # Error dengan status HTTP
         ├── response.js   # Helper format response seragam
-        └── token.js      # JWT access/refresh + hash token
+        ├── token.js      # JWT access/refresh + hash token
+        └── user.js       # Normalisasi email, data user aman, password sementara
 ```
 
 Semua response API memakai format:
@@ -95,11 +96,29 @@ Base URL: `http://localhost:3000/api`. Endpoint bertanda **Bearer** butuh header
 | POST | `/auth/logout` | Bearer | Mencabut refresh token. |
 | GET | `/auth/me` | Bearer | Data user yang sedang login. |
 | PUT | `/auth/password` | Bearer | Ganti password (`password_lama`, `password_baru`, `konfirmasi_password`). Refresh token dicabut. |
-| GET | `/auth/pengurus-only` | Bearer (PENGURUS) | Route percobaan untuk tes 403, akan dihapus. |
 
 Error validasi mengembalikan 400 dengan `data` berisi daftar `{ field, message }`.
 
-Postman collection ada di `docs/postman/CourtHub.postman_collection.json`. Request Login dan Refresh otomatis menyimpan token ke collection variable `accessToken` / `refreshToken`.
+Postman collection ada di `docs/postman/CourtHub.postman_collection.json`. Request Login dan Refresh otomatis menyimpan token ke collection variable `accessToken` / `refreshToken`; request Tambah Anggota dan Daftar Pendaftar menyimpan `memberId`.
+
+## API Anggota
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti (kalau belum: 403 "Ganti password terlebih dahulu").
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/members` | PENGURUS | Daftar anggota, urut nama. Query: `q` (nama/NIM), `posisi`, `angkatan`, `status`, `role`, `page` (default 1), `limit` (default 20, maks 100). Mengembalikan `{ items, pagination }`. |
+| GET | `/members/:id` | PENGURUS, atau Anggota untuk id miliknya sendiri | Detail anggota. |
+| POST | `/members` | PENGURUS | Tambah anggota (langsung AKTIF). Mengembalikan `{ member, passwordSementara }`; password sementara hanya muncul sekali di sini. |
+| PUT | `/members/:id` | PENGURUS | Ubah data. Kirim field yang berubah saja; `posisi`, `nomor_punggung`, `tinggi_cm` bisa dikosongkan dengan `null`. Role, status, dan password diabaikan. |
+| PATCH | `/members/:id/approve` | PENGURUS | Setujui pendaftar: MENUNGGU → AKTIF + notifikasi. |
+| PATCH | `/members/:id/reject` | PENGURUS | Tolak pendaftar: MENUNGGU → NONAKTIF + notifikasi. Body opsional `{ alasan }`. |
+| PATCH | `/members/:id/deactivate` | PENGURUS | AKTIF → NONAKTIF, refresh token dicabut. Tidak bisa untuk diri sendiri atau Pengurus aktif terakhir. |
+| PATCH | `/members/:id/activate` | PENGURUS | NONAKTIF → AKTIF. |
+| PATCH | `/members/:id/role` | PENGURUS | Ubah role `{ role }` akun AKTIF, refresh token dicabut. Tidak bisa menurunkan diri sendiri atau Pengurus aktif terakhir. |
+| POST | `/members/:id/reset-password` | PENGURUS | Buat password sementara baru `{ passwordSementara }`, refresh token dicabut. |
+
+Tidak ada penghapusan permanen; gunakan `deactivate`. NIM dan email harus unik, sedangkan nomor punggung unik di antara anggota AKTIF (bentrok → 409).
 
 ## Database
 
@@ -147,3 +166,4 @@ PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). S
 | Minggu | Progres |
 | --- | --- |
 | Minggu 1 | Setup project & koneksi Supabase |
+| Minggu 2 | Modul Data Anggota: daftar/cari/filter, tambah, ubah, setujui/tolak pendaftar, nonaktif/aktifkan, ubah role, reset password |

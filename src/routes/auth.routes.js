@@ -1,9 +1,8 @@
 const express = require('express');
 const authController = require('../controllers/auth.controller');
-const { authenticate, authorize } = require('../middlewares/auth');
+const { authenticate } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
 const schemas = require('../validators/auth.validators');
-const { success } = require('../utils/response');
 
 const router = express.Router();
 
@@ -16,10 +15,5 @@ router.post('/refresh', validate(schemas.refresh), authController.refresh);
 router.post('/logout', authenticate, authController.logout);
 router.get('/me', authenticate, authController.me);
 router.put('/password', authenticate, validate(schemas.changePassword), authController.changePassword);
-
-// TODO: route percobaan untuk mengetes 403 (authorize). HAPUS setelah ada route fitur Pengurus.
-router.get('/pengurus-only', authenticate, authorize('PENGURUS'), (req, res) =>
-  success(res, 'OK Pengurus', { id: req.user.id, role: req.user.role })
-);
 
 module.exports = router;

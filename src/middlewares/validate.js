@@ -7,6 +7,7 @@ const AppError = require('../utils/AppError');
 //     email: [rules.required(), rules.email()],
 //     password: [rules.required(), rules.minLength(8)],
 //   })
+//   validate(schema, 'query') untuk query string (default: 'body')
 //
 // Setiap rule adalah fungsi (value, body) => pesan error (string) atau null.
 // Rule selain `required` dilewati jika nilainya kosong, jadi field opsional
@@ -22,6 +23,16 @@ const rules = {
     rule.isRequired = true;
     return rule;
   },
+
+  // Untuk update parsial: field boleh tidak dikirim, tapi kalau dikirim tidak boleh kosong
+  notEmpty: (message = 'tidak boleh kosong') => {
+    const rule = (value) => (value !== undefined && isEmpty(value) ? message : null);
+    rule.isRequired = true;
+    return rule;
+  },
+
+  oneOf: (values, message = `harus salah satu dari: ${values.join(', ')}`) => (value) =>
+    values.includes(value) ? null : message,
 
   string: (message = 'harus berupa teks') => (value) =>
     typeof value === 'string' ? null : message,
@@ -42,9 +53,9 @@ const rules = {
     value === body[otherField] ? null : message,
 };
 
-const validate = (schema) => (req, res, next) => {
+const validate = (schema, source = 'body') => (req, res, next) => {
   // Di Express 5, req.body undefined jika request tidak punya body JSON
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const body = req[source] && typeof req[source] === 'object' ? req[source] : {};
   const errors = [];
 
   for (const [field, fieldRules] of Object.entries(schema)) {
@@ -63,7 +74,8 @@ const validate = (schema) => (req, res, next) => {
     throw AppError.badRequest('Validasi gagal', errors);
   }
 
-  req.body = body;
+  // req.query di Express 5 hanya getter, jadi hanya body yang ditulis balik
+  if (source === 'body') req.body = body;
   return next();
 };
 

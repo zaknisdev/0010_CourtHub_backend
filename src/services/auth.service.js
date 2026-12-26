@@ -8,9 +8,7 @@ const {
   hashToken,
   isSameHash,
 } = require('../utils/token');
-
-const BCRYPT_COST = 10;
-const SECRET_FIELDS = ['password_hash', 'refresh_token_hash'];
+const { BCRYPT_COST, normalizeEmail, toSafeUser } = require('../utils/user');
 
 const MSG_LOGIN_GAGAL = 'Email atau password salah';
 const MSG_SESI_BERAKHIR = 'Sesi berakhir, silakan login ulang';
@@ -18,14 +16,6 @@ const MSG_SESI_BERAKHIR = 'Sesi berakhir, silakan login ulang';
 // Hash palsu untuk menyamakan waktu respons saat email tidak ditemukan,
 // supaya penyerang tidak bisa menebak email terdaftar dari lama respons.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-courthub', BCRYPT_COST);
-
-const normalizeEmail = (email) => String(email).trim().toLowerCase();
-
-const toSafeUser = (user) => {
-  const plain = user.get({ plain: true });
-  SECRET_FIELDS.forEach((f) => delete plain[f]);
-  return plain;
-};
 
 const toLoginUser = (user) => ({
   id: user.id,

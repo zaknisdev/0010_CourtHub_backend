@@ -2,6 +2,7 @@ const express = require('express');
 const { sequelize } = require('../models');
 const { success } = require('../utils/response');
 const authRoutes = require('./auth.routes');
+const memberRoutes = require('./member.routes');
 
 const router = express.Router();
 
@@ -17,5 +18,6 @@ router.get('/health', async (req, res, next) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/members', memberRoutes);
 
 module.exports = router;
