@@ -204,7 +204,7 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 
 - **`skor_kuarter`**: `[{ "babak": "Q1", "tim": 18, "lawan": 15 }, ...]`. Q1-Q4 wajib dan berurutan, nilai 0-200. OT1, OT2, dst. (maksimal 10) hanya boleh ada jika skor sebelumnya seri. Skor akhir tidak boleh seri.
 - **`rekor`** (`{ menang, kalah, total_selesai }`) hanya mengikuti filter `jenis`, `dari`, dan `sampai`.
-- Notifikasi (tipe `PERTANDINGAN`): tambah, hasil, dan batal ke semua user AKTIF; roster hanya ke pemain yang baru masuk. Ubah data dan hapus tidak mengirim notifikasi.
+- Notifikasi (tipe `PERTANDINGAN`): tambah, ubah, hapus, hasil, dan batal ke semua user AKTIF; roster hanya ke pemain yang baru masuk. Ubah dan hapus hanya diberitahukan jika pertandingan masih TERJADWAL.
 
 ## Database
 

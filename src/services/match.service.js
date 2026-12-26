@@ -176,7 +176,22 @@ const update = (id, input) =>
   sequelize.transaction(async (transaction) => {
     const match = await lockMatch(id, transaction);
     assertTidakBatal(match);
+
+    const teks = () => `vs ${match.lawan}, ${teksPertandingan(match)}`;
+    const [sebelum, jenisLama] = [teks(), match.jenis];
     await match.update(pickEditable(input), { transaction });
+    const sesudah = teks();
+
+    // Koreksi data pertandingan yang sudah selesai, atau tanpa perubahan, tidak perlu diberitahukan
+    if (match.status === 'TERJADWAL' && (sebelum !== sesudah || jenisLama !== match.jenis)) {
+      await kirimKeSemua(
+        'Pertandingan diubah',
+        sebelum === sesudah
+          ? `Jenis pertandingan ${sesudah}, diubah menjadi ${match.jenis.toLowerCase()}.`
+          : `Pertandingan ${sebelum}, diubah menjadi ${sesudah}.`,
+        transaction
+      );
+    }
     return toDetail(match, transaction);
   });
 
@@ -313,11 +328,16 @@ const remove = (id) =>
   sequelize.transaction(async (transaction) => {
     const match = await lockMatch(id, transaction);
     if ((await PlayerStat.count({ where: { match_id: match.id }, transaction })) > 0) {
-      throw AppError.conflict(
-        'Pertandingan yang sudah punya statistik tidak bisa dihapus, batalkan saja'
-      );
+      throw AppError.conflict('Pertandingan yang sudah punya statistik tidak bisa dihapus');
     }
     await match.destroy({ transaction }); // roster ikut terhapus (CASCADE)
+    if (match.status === 'TERJADWAL') {
+      await kirimKeSemua(
+        'Pertandingan dihapus',
+        `Pertandingan vs ${match.lawan}, ${teksPertandingan(match)}, dihapus dari jadwal.`,
+        transaction
+      );
+    }
   });
 
 module.exports = { list, getById, create, update, setRoster, setScore, cancel, remove };

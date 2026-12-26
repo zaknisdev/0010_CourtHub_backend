@@ -196,12 +196,12 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
   - pertandingan yang sudah punya statistik tidak bisa dihapus;
   - hanya pertandingan TERJADWAL yang bisa dibatalkan, dan pembatalan tidak bisa diurungkan;
   - alasan batal hanya ada di notifikasi karena tabel `matches` tidak punya kolom catatan.
-- **Akibat:** pertandingan SELESAI yang sudah punya statistik tidak bisa dihapus maupun dibatalkan. Pesan "batalkan saja" saat menghapusnya jadi tidak bisa diikuti.
+- **Akibat:** pertandingan SELESAI yang sudah punya statistik tidak bisa dihapus maupun dibatalkan; datanya hanya bisa dikoreksi.
 
 ### F22. Notifikasi pertandingan
 
 - **SRS:** 3.5 tidak meminta notifikasi, tetapi Kamus Data menyediakan tipe `PERTANDINGAN`.
-- **Dibuat:** pertandingan baru, hasil, dan pembatalan ke semua user AKTIF; masuk roster ke pemain yang bersangkutan. Mengubah tanggal/jam/lokasi dan menghapus pertandingan **tidak** mengirim notifikasi.
+- **Dibuat:** pertandingan baru, perubahan data, penghapusan, hasil, dan pembatalan ke semua user AKTIF; masuk roster ke pemain yang bersangkutan. Perubahan dan penghapusan hanya diberitahukan jika pertandingan masih TERJADWAL dan datanya memang berubah.
 
 **File:** `src/services/match.service.js`, `src/validators/match.validators.js`, `src/routes/match.routes.js`, `src/constants/match.js`, `src/utils/query.js`
 
