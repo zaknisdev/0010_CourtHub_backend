@@ -1,0 +1,48 @@
+# Catatan Perubahan CourtHub AI terhadap SRS v0.6
+
+Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahkan di luar, rancangan awal, beserta alasannya.
+
+- **Acuan:** `SRS_CourtHub_AI_v0.6.pdf` (9 Desember 2026)
+- **Cakupan:** backend (`0010_CourtHub_backend`), keadaan 26 Desember 2026. Aplikasi Android belum dibandingkan dengan SRS.
+- **Lokasi:** `D:\Projects\perubahan` (bersama SRS) dan salinannya di `docs/perubahan` dalam repo backend. Kalau salah satu diubah, salin juga ke yang lain.
+
+| Dokumen | Isi |
+| --- | --- |
+| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, dan jadwal, serta teknologi |
+| [02-keamanan.md](02-keamanan.md) | Rate limiting, helmet, CORS, batas password, algoritma JWT |
+| [03-kesesuaian-srs.md](03-kesesuaian-srs.md) | Status tiap kebutuhan SRS dan usulan teks revisi SRS |
+
+## Ringkasan
+
+Jenis: **Beda** = tidak sama dengan SRS; **Rinci** = SRS tidak menyebut detailnya; **Tambahan** = tidak ada di SRS.
+
+| No | Perubahan | Bagian SRS | Jenis | Dampak ke client |
+| --- | --- | --- | --- | --- |
+| F1 | Registrasi juga meminta `angkatan` | REQ-AUTH-2 | Beda | Form registrasi harus mengirim `angkatan` |
+| F2 | NIM wajib tepat 11 digit angka | REQ-MBR-2, Kamus Data `users` | Rinci | Format lain ditolak (400) |
+| F3 | Anggota yang ditambah Pengurus mendapat password sementara | REQ-MBR-1, REQ-AUTH-5 | Rinci | Tampilkan `passwordSementara` sekali |
+| F4 | Aktifkan kembali, turunkan peran, dan perlindungan Pengurus terakhir | REQ-MBR-1, REQ-MBR-5 | Tambahan | Endpoint dan pesan 400/409 baru |
+| F5 | Pendaftar yang ditolak tidak bisa membaca notifikasinya | Activity Diagram Registrasi | Beda | Alasan penolakan disampaikan di luar aplikasi |
+| F6 | Filter peran dan pagination di daftar anggota | REQ-MBR-6 | Tambahan | Response berisi `{ items, pagination }` |
+| F7 | Batas dan aturan tambahan `PATCH /profile` | REQ-MBR-7 | Rinci | `tinggi_cm` 1-250; field lain ditolak (400) |
+| F8 | Foto: WEBP diterima, disimpan di `uploads/profiles/` | 4.3, Kamus Data `foto_path` | Beda | Pakai `foto_url` untuk menampilkan foto |
+| F9 | Pengurus bisa mengganti foto anggota | REQ-MBR-7 | Tambahan | Endpoint `/members/:id/photo` |
+| F10 | Rotasi dan pencabutan refresh token lebih luas | REQ-AUTH-10, NFR-SEC-6 | Tambahan | Simpan refresh token baru setiap kali refresh |
+| F11 | Pengingat 2 jam sebelum latihan belum dibuat | REQ-SCH-6 | Beda | Belum ada notifikasi pengingat |
+| F12 | Jadwal berulang disimpan sebagai jadwal terpisah, 1-12 minggu | REQ-SCH-3 | Rinci | Ubah/batal/hapus berlaku per jadwal |
+| F13 | Notifikasi juga saat jadwal dihapus, dan Pengurus ikut menerima | REQ-SCH-6 | Tambahan | Notifikasi tambahan |
+| F14 | Aturan tambahan tambah/ubah/lihat jadwal | REQ-SCH-1, 4, 7 | Rinci | Pesan 400/409 baru |
+| T1 | Express 5, bukan Express 4 | 4.3 | Beda | Tidak ada |
+| T2 | Butuh Node.js 22 ke atas, bukan 20 LTS | 2.4, 4.3 | Beda | Tidak ada |
+| T3 | `bcryptjs`, bukan `bcrypt` | 4.3 | Beda | Tidak ada |
+| K1 | Rate limiting di endpoint auth | 5.3 | Tambahan | **Status baru 429** |
+| K2 | Header keamanan (helmet) | 5.3 | Tambahan | Tidak ada untuk Android |
+| K3 | CORS ditutup secara default | 5.3 | Tambahan | Hanya client web |
+| K4 | Password baru maksimal 72 byte | REQ-AUTH-8 | Tambahan | Password terlalu panjang ditolak (400) |
+| K5 | Algoritma JWT dikunci ke HS256 | NFR-SEC-2 | Rinci | Tidak ada, token lama tetap berlaku |
+
+Skema database (11 tabel) **tidak berubah** dari Kamus Data: kolom, tipe, nilai enum, dan aturan hapus foreign key sama. Tidak ada perubahan migration sejak 15 Desember 2026.
+
+## Menambah catatan
+
+Untuk setiap perubahan tulis: isi SRS, yang dibuat, alasan, dampak ke client, dan file terkait. Lalu perbarui tabel ringkasan di atas dan status di `03-kesesuaian-srs.md`.

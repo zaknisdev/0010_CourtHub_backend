@@ -1,6 +1,7 @@
 const express = require('express');
 const memberController = require('../controllers/member.controller');
 const { authenticate, authorize, requirePasswordChanged } = require('../middlewares/auth');
+const uploadFoto = require('../middlewares/uploadFoto');
 const { validate } = require('../middlewares/validate');
 const schemas = require('../validators/member.validators');
 
@@ -23,5 +24,7 @@ router.patch('/:id/deactivate', memberController.deactivate);
 router.patch('/:id/activate', memberController.activate);
 router.patch('/:id/role', validate(schemas.changeRole), memberController.changeRole);
 router.post('/:id/reset-password', memberController.resetPassword);
+router.post('/:id/photo', uploadFoto, memberController.uploadPhoto);
+router.delete('/:id/photo', memberController.deletePhoto);
 
 module.exports = router;

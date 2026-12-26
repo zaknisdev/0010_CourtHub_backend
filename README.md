@@ -4,10 +4,11 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 
 ## Tech Stack
 
-- Node.js 20 + Express
+- Node.js 22+ dan Express 5
 - Sequelize ORM + PostgreSQL (Supabase, lewat Session pooler, SSL)
 - JWT (access & refresh token), bcryptjs
 - Multer (upload file)
+- helmet & express-rate-limit (keamanan)
 - OpenAI SDK ke endpoint Groq (`llama-3.3-70b-versatile`)
 - Nodemon & sequelize-cli (development)
 
@@ -17,9 +18,12 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 .
 ├── .env.example          # Daftar environment variable (tanpa nilai)
 ├── .sequelizerc          # Path config/models/migrations/seeders untuk sequelize-cli
-├── docs/postman/      # Postman collection
+├── docs/
+│   ├── perubahan/        # Catatan perubahan terhadap SRS v0.6
+│   └── postman/          # Postman collection
 ├── package.json
 ├── uploads/              # File hasil upload (tidak ikut di-commit)
+│   └── profiles/         # Foto profil
 └── src/
     ├── app.js            # Entry point Express
     ├── constants/
@@ -31,6 +35,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     │   ├── auth.js       # authenticate, authorize, requirePasswordChanged
     │   ├── errorHandler.js
     │   ├── notFound.js
+    │   ├── rateLimit.js  # Batas percobaan di endpoint auth
+    │   ├── uploadFoto.js # Upload foto profil (multer)
     │   └── validate.js   # Validasi input sederhana
     ├── migrations/       # 11 migration, satu file per tabel
     ├── models/
@@ -43,6 +49,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     ├── seeders/          # Seeder akun Pengurus pertama
     └── utils/
         ├── AppError.js    # Error dengan status HTTP
+        ├── fileStorage.js # Lokasi & penghapusan file foto
+        ├── tanggal.js    # Tanggal & jam WIB, format tanggal Indonesia
         ├── response.js   # Helper format response seragam
         ├── token.js      # JWT access/refresh + hash token
         └── user.js       # Normalisasi email, data user aman, password sementara
@@ -99,6 +107,8 @@ Base URL: `http://localhost:3000/api`. Endpoint bertanda **Bearer** butuh header
 
 Error validasi mengembalikan 400 dengan `data` berisi daftar `{ field, message }`.
 
+Password baru harus 8 karakter sampai 72 byte. Percobaan berulang di endpoint auth dibatasi: 429 dengan `data.retryAfter` (detik), mis. 5 login gagal per 15 menit untuk satu akun. Daftar batas lengkap, `CORS_ORIGINS`, dan `TRUST_PROXY` dijelaskan di [docs/perubahan/02-keamanan.md](docs/perubahan/02-keamanan.md).
+
 Postman collection ada di `docs/postman/CourtHub.postman_collection.json`. Request Login dan Refresh otomatis menyimpan token ke collection variable `accessToken` / `refreshToken`; request Tambah Anggota dan Daftar Pendaftar menyimpan `memberId`.
 
 ## API Anggota
@@ -117,8 +127,39 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti (kala
 | PATCH | `/members/:id/activate` | PENGURUS | NONAKTIF → AKTIF. |
 | PATCH | `/members/:id/role` | PENGURUS | Ubah role `{ role }` akun AKTIF, refresh token dicabut. Tidak bisa menurunkan diri sendiri atau Pengurus aktif terakhir. |
 | POST | `/members/:id/reset-password` | PENGURUS | Buat password sementara baru `{ passwordSementara }`, refresh token dicabut. |
+| POST | `/members/:id/photo` | PENGURUS | Upload/ganti foto anggota. Aturan sama dengan `POST /profile/photo`. |
+| DELETE | `/members/:id/photo` | PENGURUS | Hapus foto anggota. |
 
 Tidak ada penghapusan permanen; gunakan `deactivate`. NIM dan email harus unik, sedangkan nomor punggung unik di antara anggota AKTIF (bentrok → 409).
+
+## API Profil
+
+Profil milik user yang sedang login. Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/profile` | Semua role | Data user sendiri. |
+| PATCH | `/profile` | Semua role | Ubah `no_hp` (10-15 digit) dan/atau `tinggi_cm` (1-250). Field lain ditolak: 400 "Field berikut tidak boleh diubah: ...". |
+| POST | `/profile/photo` | Semua role | Upload/ganti foto: `multipart/form-data`, field `foto`, JPG/PNG/WEBP, maks 2 MB. Mengembalikan `{ foto_path, foto_url }`; file lama dihapus. |
+| DELETE | `/profile/photo` | Semua role | Hapus foto. Tetap 200 jika memang belum ada foto. |
+
+`foto_url` adalah path relatif terhadap alamat server **tanpa** `/api`, mis. `/uploads/profiles/<uuid>.jpg` → `http://localhost:3000/uploads/profiles/<uuid>.jpg`, atau `null` jika belum ada foto. Field ini ada di semua response yang memuat data user (auth, anggota, profil).
+
+## API Jadwal
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/schedules` | Semua role | Daftar jadwal, urut tanggal lalu jam mulai. Query: `q` (lokasi/materi), `dari` & `sampai` (YYYY-MM-DD, inklusif), `status`, `page` (default 1), `limit` (default 20, maks 100). Tanpa filter tanggal: mulai hari ini. Mengembalikan `{ items, pagination }`. |
+| GET | `/schedules?bulan=YYYY-MM` | Semua role | Semua jadwal di bulan itu untuk kalender; `pagination` bernilai `null`. Tidak bisa digabung dengan `dari`/`sampai`. |
+| GET | `/schedules/:id` | Semua role | Detail jadwal. |
+| POST | `/schedules` | PENGURUS | Tambah jadwal: `tanggal` (minimal hari ini), `jam_mulai`, `jam_selesai` (HH:mm), `lokasi`, opsional `materi`, `catatan`, `ulang_mingguan` (1-12). Mengembalikan `{ items }`. |
+| PUT | `/schedules/:id` | PENGURUS | Ubah satu jadwal (bukan seluruh seri). Kirim field yang berubah saja. 409 jika sudah dibatalkan, atau jika tanggal/jam diubah padahal sudah ada sesi presensi. |
+| PATCH | `/schedules/:id/cancel` | PENGURUS | AKTIF → DIBATALKAN. Body opsional `{ alasan }`, ditambahkan ke `catatan`. |
+| DELETE | `/schedules/:id` | PENGURUS | Hapus permanen. 409 jika sudah punya sesi presensi. |
+
+Setiap jadwal memuat `punyaSesiPresensi` (boolean). Tanggal dan jam selalu waktu Jakarta (WIB). Tambah, ubah, batal, dan hapus mengirim notifikasi tipe `JADWAL` ke semua user AKTIF; jadwal berulang cukup satu notifikasi per user, dan menghapus jadwal yang sudah lewat atau sudah dibatalkan tidak mengirim notifikasi.
 
 ## Database
 
@@ -163,7 +204,18 @@ PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). S
 
 ## Progres Mingguan
 
-| Minggu | Progres |
-| --- | --- |
-| Minggu 1 | Setup project & koneksi Supabase |
-| Minggu 2 | Modul Data Anggota: daftar/cari/filter, tambah, ubah, setujui/tolak pendaftar, nonaktif/aktifkan, ubah role, reset password |
+### Minggu 1 (15–21 Des)
+
+| Fitur | Cakupan | Status |
+| --- | --- | --- |
+| Setup | Express, Sequelize, koneksi Supabase, migration 11 tabel, seeder Pengurus | Selesai |
+| Auth | Register, login, refresh token, logout, ganti password, middleware role | Selesai |
+| Anggota | Daftar/cari/filter, tambah, ubah, setujui/tolak pendaftar, nonaktif/aktifkan, ubah role, reset password | Selesai |
+| Keamanan | Rate limiting auth, helmet, CORS, batas panjang password, algoritma JWT dikunci | Selesai |
+| Profil | Lihat & ubah profil sendiri, upload/hapus foto (sendiri, dan anggota lain oleh Pengurus) | Selesai |
+
+### Minggu 2 (22–28 Des)
+
+| Fitur | Cakupan | Status |
+| --- | --- | --- |
+| Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | Selesai, kecuali pengingat 2 jam sebelum latihan |

@@ -5,10 +5,14 @@ const SECRET_FIELDS = ['password_hash', 'refresh_token_hash'];
 
 const normalizeEmail = (email) => String(email).trim().toLowerCase();
 
-// Data user untuk response: tanpa hash password & refresh token
+// Path relatif; aplikasi Android menggabungkannya dengan alamat server
+const toFotoUrl = (fotoPath) => (fotoPath ? `/uploads/${fotoPath}` : null);
+
+// Data user untuk response: tanpa hash password & refresh token, ditambah foto_url
 const toSafeUser = (user) => {
   const plain = user.get({ plain: true });
   SECRET_FIELDS.forEach((f) => delete plain[f]);
+  plain.foto_url = toFotoUrl(plain.foto_path);
   return plain;
 };
 
@@ -27,4 +31,4 @@ const generateTempPassword = (length = 10) => {
   return password;
 };
 
-module.exports = { BCRYPT_COST, normalizeEmail, toSafeUser, generateTempPassword };
+module.exports = { BCRYPT_COST, normalizeEmail, toFotoUrl, toSafeUser, generateTempPassword };

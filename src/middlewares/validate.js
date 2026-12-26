@@ -46,6 +46,10 @@ const rules = {
   maxLength: (max, message = `maksimal ${max} karakter`) => (value) =>
     String(value).trim().length <= max ? null : message,
 
+  // Panjang dalam byte UTF-8, bukan karakter (é = 2 byte, emoji = 4 byte)
+  maxBytes: (max, message = `maksimal ${max} byte`) => (value) =>
+    Buffer.byteLength(String(value), 'utf8') <= max ? null : message,
+
   matches: (regex, message = 'format tidak valid') => (value) =>
     regex.test(String(value).trim()) ? null : message,
 
@@ -79,4 +83,19 @@ const validate = (schema, source = 'body') => (req, res, next) => {
   return next();
 };
 
-module.exports = { validate, rules };
+// Menolak body yang memuat field di luar daftar, atau yang tidak memuat satu pun.
+// Pakai sebelum validate() jika field lain harus ditolak, bukan sekadar diabaikan.
+const onlyFields = (allowed) => (req, res, next) => {
+  const fields = Object.keys(req.body || {});
+  const terlarang = fields.filter((field) => !allowed.includes(field));
+
+  if (terlarang.length > 0) {
+    throw AppError.badRequest(`Field berikut tidak boleh diubah: ${terlarang.join(', ')}`);
+  }
+  if (fields.length === 0) {
+    throw AppError.badRequest(`Isi minimal salah satu field: ${allowed.join(', ')}`);
+  }
+  return next();
+};
+
+module.exports = { onlyFields, validate, rules };

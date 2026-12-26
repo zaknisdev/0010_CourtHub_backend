@@ -1,4 +1,5 @@
 const memberService = require('../services/member.service');
+const profileService = require('../services/profile.service');
 const { success } = require('../utils/response');
 
 const list = async (req, res) => {
@@ -51,6 +52,16 @@ const resetPassword = async (req, res) => {
   return success(res, 'Password berhasil direset', data);
 };
 
+const uploadPhoto = async (req, res) => {
+  const data = await profileService.simpanFoto(req.params.id, req.file);
+  return success(res, 'Foto anggota diperbarui', data);
+};
+
+const deletePhoto = async (req, res) => {
+  const data = await profileService.hapusFoto(req.params.id);
+  return success(res, 'Foto anggota dihapus', data);
+};
+
 module.exports = {
   list,
   detail,
@@ -62,4 +73,6 @@ module.exports = {
   activate,
   changeRole,
   resetPassword,
+  uploadPhoto,
+  deletePhoto,
 };

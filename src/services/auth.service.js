@@ -8,7 +8,7 @@ const {
   hashToken,
   isSameHash,
 } = require('../utils/token');
-const { BCRYPT_COST, normalizeEmail, toSafeUser } = require('../utils/user');
+const { BCRYPT_COST, normalizeEmail, toFotoUrl, toSafeUser } = require('../utils/user');
 
 const MSG_LOGIN_GAGAL = 'Email atau password salah';
 const MSG_SESI_BERAKHIR = 'Sesi berakhir, silakan login ulang';
@@ -25,6 +25,7 @@ const toLoginUser = (user) => ({
   status: user.status,
   harus_ganti_password: user.harus_ganti_password,
   foto_path: user.foto_path,
+  foto_url: toFotoUrl(user.foto_path),
 });
 
 const register = async (input) => {

@@ -1,5 +1,12 @@
+const multer = require('multer');
 const AppError = require('../utils/AppError');
 const { error } = require('../utils/response');
+
+const MULTER_MESSAGES = {
+  LIMIT_FILE_SIZE: 'Ukuran foto maksimal 2 MB',
+  LIMIT_FILE_COUNT: 'Hanya boleh mengirim satu foto',
+  LIMIT_UNEXPECTED_FILE: 'Kirim satu foto lewat field "foto"',
+};
 
 // Express mengenali error handler dari 4 parameter, jadi `next` harus tetap ada.
 // eslint-disable-next-line no-unused-vars
@@ -12,6 +19,11 @@ const errorHandler = (err, req, res, next) => {
   if (err instanceof AppError) {
     if (err.statusCode >= 500) console.error(err);
     return error(res, err.message, err.statusCode, err.data);
+  }
+
+  // Upload ditolak multer. Tipe file salah & file kosong sudah berupa AppError dari uploadFoto.
+  if (err instanceof multer.MulterError) {
+    return error(res, MULTER_MESSAGES[err.code] || 'Upload foto tidak valid', 400);
   }
 
   // Unique constraint (dicek lebih dulu karena turunan dari ValidationError)

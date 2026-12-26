@@ -291,6 +291,8 @@ const resetPassword = async (id, actorId) => {
 };
 
 module.exports = {
+  findMember,
+  lockMember,
   list,
   getById,
   create,

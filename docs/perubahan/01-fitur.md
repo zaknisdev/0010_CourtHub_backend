@@ -1,0 +1,165 @@
+# Perubahan Fitur dan Teknologi
+
+Acuan: SRS CourtHub AI v0.6. Path file relatif terhadap repo backend.
+
+## Autentikasi dan Anggota
+
+### F1. Registrasi juga meminta angkatan
+
+- **SRS:** REQ-AUTH-2 menyebut nama, NIM, email, password, konfirmasi password, dan no. HP.
+- **Dibuat:** `angkatan` (4 digit) juga wajib diisi.
+- **Alasan:** Kamus Data mewajibkan kolom `users.angkatan`, jadi akun tidak bisa disimpan tanpa nilai ini. Kedua bagian SRS tidak konsisten.
+- **File:** `src/validators/auth.validators.js`
+
+### F2. NIM wajib 11 digit angka
+
+- **SRS:** hanya menyebut `VARCHAR(20)`, wajib, dan unik.
+- **Dibuat:** tepat 11 digit angka. Kolom database tetap `VARCHAR(20)`.
+- **Alasan:** aturan pertama (1-20 huruf/angka) menerima NIM `"123"` saat pengujian 15 Desember.
+- **File:** `src/validators/auth.validators.js`, `src/validators/member.validators.js`
+
+### F3. Password sementara untuk anggota yang ditambah Pengurus
+
+- **SRS:** REQ-MBR-1 meminta Pengurus dapat menambah anggota, tanpa menjelaskan password awalnya.
+- **Dibuat:** akun langsung AKTIF dengan password acak 10 karakter yang ditampilkan sekali. Anggota wajib menggantinya, sama seperti alur reset password (REQ-AUTH-5). Sebelum diganti, fitur lain menjawab 403.
+- **File:** `src/services/member.service.js`, `src/utils/user.js`, `src/middlewares/auth.js`
+
+### F4. Aktifkan kembali, turunkan peran, dan perlindungan Pengurus
+
+- **SRS:** hanya menyebut menonaktifkan anggota dan menetapkan peran Pengurus.
+- **Dibuat:**
+  - akun NONAKTIF bisa diaktifkan kembali;
+  - Pengurus bisa diturunkan menjadi Anggota;
+  - Pengurus tidak bisa menonaktifkan, menurunkan, atau me-reset password dirinya sendiri lewat `/members`;
+  - Pengurus aktif terakhir tidak bisa dinonaktifkan atau diturunkan.
+- **Alasan:** kesalahan bisa dibatalkan, dan UKM tidak bisa kehilangan semua Pengurus.
+- **File:** `src/services/member.service.js`
+
+### F5. Pendaftar yang ditolak tidak bisa membaca notifikasinya
+
+- **SRS:** Activity Diagram Registrasi Akun menggambarkan calon anggota menerima notifikasi hasil pendaftaran, baik disetujui maupun ditolak.
+- **Dibuat:** notifikasi penolakan dan alasannya tersimpan, tetapi akun yang ditolak berstatus NONAKTIF sehingga tidak bisa login untuk membacanya. Calon anggota hanya melihat "Akun tidak aktif" saat login.
+- **Akar masalah:** diagram Login di SRS sendiri menolak akun yang tidak aktif, jadi kedua diagram bertentangan.
+- **Sementara:** Pengurus menyampaikan alasan di luar aplikasi. Solusi yang bisa dipilih: tampilkan alasan penolakan pada response login.
+
+### F6. Filter peran dan pagination
+
+- **SRS:** REQ-MBR-6 meminta pencarian nama/NIM dan filter posisi, angkatan, status.
+- **Dibuat:** semua itu, ditambah filter `role` dan pagination (20 data per halaman, maksimal 100).
+- **File:** `src/services/member.service.js`, `src/validators/member.validators.js`
+
+### F10. Rotasi dan pencabutan refresh token
+
+- **SRS:** refresh token disimpan sebagai hash, dicabut saat logout, dan ditolak bila akun dinonaktifkan.
+- **Dibuat:** semua itu, ditambah:
+  - setiap refresh menghasilkan refresh token baru dan yang lama tidak berlaku;
+  - token juga dicabut saat ganti password, reset password, dan ubah peran.
+- **Akibat rancangan SRS:** hanya ada satu kolom `refresh_token_hash` per user, jadi login di perangkat kedua mengakhiri sesi perangkat pertama saat access token-nya habis (maksimal 15 menit).
+- **File:** `src/services/auth.service.js`, `src/utils/token.js`
+
+## Profil dan Foto
+
+### F7. Aturan PATCH /profile
+
+SRS (REQ-MBR-7) hanya menyebut field yang boleh diubah; Kamus Data hanya menyebut tinggi > 0.
+
+| Kondisi | Hasil |
+| --- | --- |
+| `tinggi_cm` di luar 1-250, pecahan, `null`, atau kosong | 400 |
+| `no_hp` bukan 10-15 digit | 400 |
+| Ada field selain `no_hp` dan `tinggi_cm` | 400 "Field berikut tidak boleh diubah: ..." |
+| Body kosong | 400 "Isi minimal salah satu field: no_hp, tinggi_cm" |
+
+Batas tinggi di `PUT /members/:id` (Pengurus) masih 1-999 dan boleh dikosongkan. Keduanya sebaiknya disamakan.
+
+**File:** `src/validators/profile.validators.js`, `src/middlewares/validate.js` (`onlyFields`)
+
+### F8. Format dan lokasi foto
+
+| Hal | SRS | Dibuat |
+| --- | --- | --- |
+| Format | JPG/PNG (4.3) | JPG, PNG, dan WEBP |
+| Isi `foto_path` | Nama file di folder `uploads/` | `profiles/<uuid>.<ext>`, relatif terhadap `uploads/` |
+| Alamat foto | Tidak disebut | Field `foto_url` di semua response data user, `null` jika belum ada foto |
+| Ukuran | Maksimal 2 MB (4.4) | Sama |
+
+Aturan lain yang ditambahkan:
+
+- file lama dihapus saat foto diganti, dan file baru dihapus kalau penyimpanan ke database gagal;
+- upload bersamaan diproses bergantian supaya tidak ada file yatim;
+- menghapus foto yang memang belum ada tetap 200;
+- nama field salah atau form rusak menghasilkan 400 berbahasa Indonesia.
+
+**File:** `src/middlewares/uploadFoto.js`, `src/utils/fileStorage.js`, `src/services/profile.service.js`, `src/middlewares/errorHandler.js`
+
+### F9. Pengurus mengelola foto anggota
+
+- **SRS:** REQ-MBR-7 hanya mengatur anggota mengubah fotonya sendiri.
+- **Dibuat:** `POST` dan `DELETE /members/:id/photo` khusus Pengurus, dengan aturan file yang sama.
+- **File:** `src/routes/member.routes.js`
+
+## Jadwal Latihan
+
+### F11. Pengingat 2 jam sebelum latihan belum dibuat
+
+- **SRS:** REQ-SCH-6 meminta notifikasi saat jadwal dibuat, diubah, atau dibatalkan, **serta pengingat 2 jam sebelum latihan**.
+- **Dibuat:** tiga notifikasi pertama. Pengingat belum ada karena tidak termasuk rincian tugas modul ini.
+- **Pilihan:** backend membuat notifikasi secara berkala, atau aplikasi Android menjadwalkannya sendiri lewat WorkManager dari data jadwal. Pilihan kedua tetap jalan walau laptop server mati.
+
+### F12. Jadwal berulang
+
+- **SRS:** REQ-SCH-3 hanya meminta dukungan jadwal berulang mingguan; Kamus Data menyediakan kolom `berulang`.
+- **Dibuat:** `ulang_mingguan` 1-12 membuat satu baris per minggu dengan `berulang = true`. Tidak ada penanda seri di database, jadi ubah, batalkan, dan hapus berlaku untuk satu jadwal saja.
+- **Alasan:** setiap latihan bisa punya sesi presensi, perubahan, dan pembatalan sendiri tanpa mengubah skema.
+
+### F13. Notifikasi jadwal
+
+- **SRS:** notifikasi saat jadwal dibuat, diubah, atau dibatalkan.
+- **Dibuat:**
+  - ditambah notifikasi saat jadwal mendatang yang masih AKTIF dihapus;
+  - penerimanya semua user AKTIF, termasuk Pengurus yang membuat perubahan;
+  - jadwal berulang cukup satu notifikasi per user;
+  - menyimpan tanpa ada data yang berubah tidak mengirim notifikasi;
+  - notifikasi disimpan dalam transaksi yang sama, jadi keduanya berhasil atau keduanya batal.
+- **File:** `src/services/notification.service.js`, `src/services/schedule.service.js`
+
+### F14. Aturan jadwal
+
+| Aturan | Hasil |
+| --- | --- |
+| Tanggal sebelum hari ini (WIB) saat tambah atau pindah tanggal | 400 |
+| Jam selesai sama dengan jam mulai (SRS hanya menyebut lebih awal; Kamus Data meminta lebih besar) | 400 |
+| Ubah jadwal yang sudah dibatalkan | 409 |
+| Ubah tanggal/jam jadwal yang sudah punya sesi presensi | 409; lokasi, materi, dan catatan tetap boleh |
+| Daftar tanpa filter tanggal | Mulai hari ini |
+| `bulan` digabung dengan `dari`/`sampai`, atau `dari` setelah `sampai` | 400 |
+
+Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gantinya.
+
+**File:** `src/validators/schedule.validators.js`, `src/services/schedule.service.js`, `src/utils/tanggal.js`
+
+## Teknologi
+
+### T1. Express 5
+
+- **SRS:** Express.js 4 (4.3). **Dipakai:** Express 5.3.
+- **Pengaruh di kode:** error dari handler `async` otomatis masuk ke `errorHandler`, dan `req.query` hanya bisa dibaca.
+
+### T2. Node.js 22 ke atas
+
+- **SRS:** Node.js 20 LTS (2.4 dan 4.3).
+- **Dipakai:** `helmet` 9 dan `openai` 7 mensyaratkan Node.js 22 ke atas. Pengujian dilakukan di Node.js 26.13.1; versi 20 dan 22 belum diuji.
+- **Tindakan:** pasang Node.js 22+ di laptop server. Kalau harus tetap Node.js 20, kedua paket itu perlu diturunkan versinya.
+
+### T3. bcryptjs
+
+- **SRS:** `bcrypt`. **Dipakai:** `bcryptjs`, implementasi JavaScript dengan format hash yang sama dan tanpa kompilasi native. Cost tetap 10 sesuai NFR-SEC-1.
+
+## Bukan perubahan rancangan
+
+- Route percobaan `GET /auth/pengurus-only` sudah dihapus karena `/members` memakai pemeriksaan peran yang sama. Script lama `auth-test.js` masih memanggilnya, jadi kasus 10 dan 11 akan gagal kalau dijalankan lagi.
+
+## Keterbatasan yang diketahui
+
+- Foto di `/uploads` bisa dibuka tanpa login oleh siapa pun yang tahu alamatnya.
+- Upload hanya memeriksa mimetype dan ekstensi, bukan isi file.

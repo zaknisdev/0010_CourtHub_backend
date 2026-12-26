@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # CourtHub
 uploads/*
 !uploads/.gitkeep
+!uploads/profiles/
+uploads/profiles/*
+!uploads/profiles/.gitkeep

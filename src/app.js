@@ -4,6 +4,7 @@ const os = require('os');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 
 const routes = require('./routes');
 const notFound = require('./middlewares/notFound');
@@ -11,7 +12,20 @@ const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
 
-app.use(cors());
+// Di belakang reverse proxy, isi TRUST_PROXY dengan jumlah proxy supaya req.ip berisi IP client
+// (dipakai rate limit). Jangan diisi kalau tidak ada proxy: IP jadi bisa dipalsukan client.
+const trustProxy = Number(process.env.TRUST_PROXY) || 0;
+if (trustProxy > 0) app.set('trust proxy', trustProxy);
+
+// Origin web yang boleh memanggil API, dipisah koma. Kosong = tidak ada.
+// Aplikasi Android dan Postman tidak terpengaruh CORS.
+const corsOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(helmet());
+app.use(cors({ origin: corsOrigins }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
