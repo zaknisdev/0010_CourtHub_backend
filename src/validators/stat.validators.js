@@ -59,6 +59,16 @@ const periksaStat = (item, awalan = '') => {
       tambah(kecil, `${kecil.toUpperCase()} tidak boleh lebih dari ${besar.toUpperCase()}`);
     }
   }
+  // Sisanya tembakan 2 angka. Mis. FGM 5, FGA 5, TPM 0, TPA 5 mustahil: 5 masuk dari 0 percobaan.
+  if (
+    !['fgm', 'fga', 'tpm', 'tpa'].some((field) => salah.has(field)) &&
+    item.fgm - item.tpm > item.fga - item.tpa
+  ) {
+    tambah(
+      'fgm',
+      'Tembakan 2 angka yang masuk (FGM - TPM) tidak boleh lebih dari percobaannya (FGA - TPA)'
+    );
+  }
   return errors;
 };
 

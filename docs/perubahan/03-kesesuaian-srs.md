@@ -131,7 +131,7 @@ Teks berikut bisa dipakai kalau SRS diperbarui ke versi berikutnya. PDF SRS v0.6
 | REQ-ATT-7 | ... **persentase = (hadir + terlambat) / jumlah sesi yang sudah ditutup** ... |
 | REQ-MTC-1 | ... menghapus data pertandingan **yang belum memiliki statistik pemain** ... |
 | REQ-MTC-4 | ... skor per kuarter **dan babak tambahan (OT)**; **skor akhir tidak boleh seri** ... |
-| REQ-STA-3 | ... **dan tembakan tiga angka melebihi field goal**; **poin dihitung sistem dari FG, 3PT, dan FT**. |
+| REQ-STA-3 | ... **tembakan tiga angka melebihi field goal, dan tembakan dua angka yang masuk melebihi percobaannya**; **poin dihitung sistem dari FG, 3PT, dan FT**. |
 | REQ-STA-6 | ... **kategori persentase hanya memuat pemain dengan minimal 5 attempt**. |
 | Kamus Data `users.foto_path` | Path file relatif terhadap folder `uploads/`, contoh `profiles/<uuid>.jpg` |
 | Activity Diagram Registrasi | Tentukan cara calon anggota yang ditolak mengetahui hasilnya (F5) |

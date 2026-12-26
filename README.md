@@ -223,7 +223,7 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 | GET | `/stats/leaderboard` | Semua role | Query: `kategori` (`ppg`, `rpg`, `apg`, `spg`, `bpg`, `fg_pct`, `tp_pct`, `ft_pct`, `eff`; default `ppg`), `min_games`, `limit`, `jenis`. |
 | GET | `/stats/search` | Semua role | `q`: nama pemain atau lawan. Anggota: hanya barisnya sendiri, lewat nama lawan. |
 
-**Input per pemain:** `user_id`, `menit` (0-60), `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `ast`, `stl`, `blk`, `tov` (0-200), `pf` (0-5). Semua wajib di `PUT /matches/:id/stats`. Tembakan 3 angka (`tpm`/`tpa`) termasuk dalam `fgm`/`fga`. Error menyebut pemain dan field-nya, mis. `stats[2].fgm`.
+**Input per pemain:** `user_id`, `menit` (0-60), `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `ast`, `stl`, `blk`, `tov` (0-200), `pf` (0-5). Semua wajib di `PUT /matches/:id/stats`. Tembakan 3 angka (`tpm`/`tpa`) termasuk dalam `fgm`/`fga`, dan sisanya (tembakan 2 angka) juga harus made ≤ attempt: `fgm - tpm` ≤ `fga - tpa`. Error menyebut pemain dan field-nya, mis. `stats[2].fgm`.
 
 **Rumus** (dihitung saat dibaca, tidak disimpan, kecuali poin):
 

@@ -213,6 +213,7 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 - **Dibuat:** semua itu, ditambah:
   - poin dihitung server dari FGM, TPM, dan FTM, jadi tidak bisa bertentangan dengan tembakannya;
   - TPM tidak boleh melebihi FGM dan TPA tidak boleh melebihi FGA, karena tembakan 3 angka termasuk field goal;
+  - tembakan 2 angka yang masuk (FGM - TPM) tidak boleh melebihi percobaannya (FGA - TPA);
   - menit 0-60, nilai lain maksimal 200;
   - pertandingan harus SELESAI dan pemain harus ada di roster;
   - input beberapa pemain disimpan sekaligus: satu salah, semua batal. Pemain yang sudah punya data ditimpa.
