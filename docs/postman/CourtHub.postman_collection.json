@@ -56,6 +56,14 @@
     {
       "key": "statId",
       "value": ""
+    },
+    {
+      "key": "feeId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
     }
   ],
   "item": [
@@ -3118,6 +3126,732 @@
               ]
             },
             "description": "Pengurus: nama pemain atau nama lawan. Anggota: hanya barisnya sendiri, lewat nama lawan."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Iuran",
+      "item": [
+        {
+          "name": "Daftar Tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "q",
+                  "value": "januari",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. q mencari periode."
+          },
+          "response": []
+        },
+        {
+          "name": "Buat Tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"feeId\", pm.response.json().data.fee.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periode\": \"Januari 2027\",\n  \"nominal\": 50000,\n  \"jatuh_tempo\": \"2027-01-20\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/fees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees"
+              ]
+            },
+            "description": "Khusus Pengurus. Dibuat untuk semua user AKTIF. feeId tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const [bayar] = pm.response.json().data.pembayaran;",
+                  "  if (bayar) pm.collectionVariables.set(\"paymentId\", bayar.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/{{feeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "{{feeId}}"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "budi",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "MENUNGGU_VERIFIKASI",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. q mencari nama/NIM anggota. paymentId diisi dari pembayaran pertama."
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah Tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jatuh_tempo\": \"2027-01-25\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/fees/{{feeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "{{feeId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. Kirim field yang berubah saja. Nominal: 409 jika sudah ada yang LUNAS."
+          },
+          "response": []
+        },
+        {
+          "name": "Sync Anggota Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/{{feeId}}/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "{{feeId}}",
+                "sync"
+              ]
+            },
+            "description": "Khusus Pengurus. Menambahkan user AKTIF yang belum punya tagihan ini."
+          },
+          "response": []
+        },
+        {
+          "name": "Tagihan Saya",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const [tagihan] = pm.response.json().data.items;",
+                  "  if (tagihan) pm.collectionVariables.set(\"paymentId\", tagihan.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "januari",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "BELUM_BAYAR",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Semua role. paymentId diisi dari tagihan pertama."
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Bukti Bayar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "bukti",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPG/PNG, maks 2 MB"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/proof",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "proof"
+              ]
+            },
+            "description": "Hanya pemilik pembayaran (jalankan Tagihan Saya dulu). Pilih file di tab Body > form-data, field \"bukti\"."
+          },
+          "response": []
+        },
+        {
+          "name": "Lihat Bukti Bayar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/bukti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "bukti"
+              ]
+            },
+            "description": "Pemilik atau Pengurus. Response berupa gambar."
+          },
+          "response": []
+        },
+        {
+          "name": "Verifikasi Pembayaran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "verify"
+              ]
+            },
+            "description": "Khusus Pengurus. MENUNGGU_VERIFIKASI menjadi LUNAS (TRANSFER)."
+          },
+          "response": []
+        },
+        {
+          "name": "Tolak Bukti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasan\": \"Nominal transfer tidak sesuai\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "reject"
+              ]
+            },
+            "description": "Khusus Pengurus. alasan minimal 5 karakter. File bukti dihapus."
+          },
+          "response": []
+        },
+        {
+          "name": "Catat Tunai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/cash",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "cash"
+              ]
+            },
+            "description": "Khusus Pengurus. Menjadi LUNAS (TUNAI)."
+          },
+          "response": []
+        },
+        {
+          "name": "Koreksi LUNAS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasan\": \"Salah verifikasi\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/fees/payments/{{paymentId}}/revert",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "payments",
+                "{{paymentId}}",
+                "revert"
+              ]
+            },
+            "description": "Khusus Pengurus. LUNAS kembali menjadi BELUM_BAYAR."
+          },
+          "response": []
+        },
+        {
+          "name": "Rekap Iuran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/recap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "recap"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2027-01-01",
+                  "disabled": true
+                },
+                {
+                  "key": "sampai",
+                  "value": "2027-01-31",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. Rentang memakai jatuh tempo; default semua."
+          },
+          "response": []
+        },
+        {
+          "name": "Jalankan Pengingat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/reminders/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "reminders",
+                "run"
+              ]
+            },
+            "description": "Khusus Pengurus. Pengingat H-3 untuk hari ini, tidak mengirim dobel."
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fees/{{feeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fees",
+                "{{feeId}}"
+              ]
+            },
+            "description": "Khusus Pengurus. 409 jika sudah ada yang LUNAS."
           },
           "response": []
         }

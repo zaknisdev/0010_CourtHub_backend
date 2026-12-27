@@ -7,7 +7,9 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 const routes = require('./routes');
+const { jadwalkanPengingat } = require('./jobs/feeReminder.job');
 const notFound = require('./middlewares/notFound');
+const tolakBukti = require('./middlewares/tolakBukti');
 const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
@@ -28,6 +30,7 @@ app.use(helmet());
 app.use(cors({ origin: corsOrigins }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', tolakBukti);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 app.use('/api', routes);
@@ -50,5 +53,7 @@ app.listen(PORT, HOST, () => {
   getLanAddresses().forEach((ip) => console.log(`  Network : http://${ip}:${PORT}/api`));
   console.log(`  Emulator: http://10.0.2.2:${PORT}/api`);
 });
+
+if (process.env.ENABLE_CRON !== 'false') jadwalkanPengingat();
 
 module.exports = app;

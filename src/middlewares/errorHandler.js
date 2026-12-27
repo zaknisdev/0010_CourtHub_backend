@@ -2,11 +2,13 @@ const multer = require('multer');
 const AppError = require('../utils/AppError');
 const { error } = require('../utils/response');
 
-const MULTER_MESSAGES = {
-  LIMIT_FILE_SIZE: 'Ukuran foto maksimal 2 MB',
-  LIMIT_FILE_COUNT: 'Hanya boleh mengirim satu foto',
-  LIMIT_UNEXPECTED_FILE: 'Kirim satu foto lewat field "foto"',
-};
+// `upload` ({ field, nama }) dipasang oleh middlewares/uploadGambar.js
+const pesanMulter = ({ code, upload: { field, nama } = { field: 'foto', nama: 'foto' } }) =>
+  ({
+    LIMIT_FILE_SIZE: `Ukuran ${nama} maksimal 2 MB`,
+    LIMIT_FILE_COUNT: `Hanya boleh mengirim satu ${nama}`,
+    LIMIT_UNEXPECTED_FILE: `Kirim satu ${nama} lewat field "${field}"`,
+  })[code] || `Upload ${nama} tidak valid`;
 
 // Express mengenali error handler dari 4 parameter, jadi `next` harus tetap ada.
 // eslint-disable-next-line no-unused-vars
@@ -21,9 +23,9 @@ const errorHandler = (err, req, res, next) => {
     return error(res, err.message, err.statusCode, err.data);
   }
 
-  // Upload ditolak multer. Tipe file salah & file kosong sudah berupa AppError dari uploadFoto.
+  // Upload ditolak multer. Tipe file salah & file kosong sudah berupa AppError dari uploadGambar.
   if (err instanceof multer.MulterError) {
-    return error(res, MULTER_MESSAGES[err.code] || 'Upload foto tidak valid', 400);
+    return error(res, pesanMulter(err), 400);
   }
 
   // Unique constraint (dicek lebih dulu karena turunan dari ValidationError)

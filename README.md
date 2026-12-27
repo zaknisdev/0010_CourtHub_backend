@@ -9,6 +9,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 - JWT (access & refresh token), bcryptjs
 - Multer (upload file)
 - helmet & express-rate-limit (keamanan)
+- node-cron (pengingat iuran harian)
 - OpenAI SDK ke endpoint Groq (`llama-3.3-70b-versatile`)
 - Nodemon & sequelize-cli (development)
 
@@ -23,6 +24,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 │   └── postman/          # Postman collection
 ├── package.json
 ├── uploads/              # File hasil upload (tidak ikut di-commit)
+│   ├── bukti/            # Bukti bayar iuran (dibuat otomatis, tidak bisa diakses lewat /uploads)
 │   └── profiles/         # Foto profil
 └── src/
     ├── app.js            # Entry point Express
@@ -33,12 +35,17 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     ├── config/
     │   └── config.js     # Konfigurasi database (development & production)
     ├── controllers/      # Ambil input & kirim response
+    ├── jobs/
+    │   └── feeReminder.job.js # Pengingat iuran harian (cron)
     ├── middlewares/
     │   ├── auth.js       # authenticate, authorize, requirePasswordChanged
     │   ├── errorHandler.js
     │   ├── notFound.js
     │   ├── rateLimit.js  # Batas percobaan di endpoint auth
-    │   ├── uploadFoto.js # Upload foto profil (multer)
+    │   ├── tolakBukti.js # Menutup /uploads/bukti dari akses langsung
+    │   ├── uploadBukti.js # Upload bukti bayar iuran
+    │   ├── uploadFoto.js # Upload foto profil
+    │   ├── uploadGambar.js # Dasar kedua upload di atas (multer)
     │   └── validate.js   # Validasi input sederhana
     ├── migrations/       # 11 migration, satu file per tabel
     ├── models/
@@ -51,8 +58,9 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     ├── seeders/          # Seeder akun Pengurus pertama
     └── utils/
         ├── AppError.js    # Error dengan status HTTP
-        ├── fileStorage.js # Lokasi & penghapusan file foto
+        ├── fileStorage.js # Lokasi & penghapusan file foto dan bukti bayar
         ├── query.js      # Pagination, filter tanggal, pencarian teks
+        ├── rupiah.js     # Format "Rp50.000"
         ├── tanggal.js    # Tanggal & jam WIB, format tanggal Indonesia
         ├── response.js   # Helper format response seragam
         ├── token.js      # JWT access/refresh + hash token
@@ -237,6 +245,41 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
 - **`peringatan`** berisi teks jika total poin pemain berbeda dengan skor tim; datanya tetap tersimpan.
 - **Leaderboard:** nilai sama mendapat rank sama (1, 2, 2, 4). Kategori persentase hanya memuat pemain dengan minimal 5 attempt.
 
+## API Iuran
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/fees/me` | Semua role | Tagihan sendiri dan ringkasannya. Query: `q` (periode), `status`. |
+| POST | `/fees/payments/:paymentId/proof` | Pemilik | Upload atau ganti bukti: `multipart/form-data`, field `bukti`, JPG/PNG, maks 2 MB. Status menjadi MENUNGGU_VERIFIKASI. 409 jika sudah LUNAS. |
+| GET | `/fees/payments/:paymentId/bukti` | Pemilik atau PENGURUS | File gambar bukti (bukan JSON). 404 jika belum ada. |
+| GET | `/fees` | PENGURUS | Daftar tagihan + `ringkasan`, jatuh tempo terbaru dulu. Query: `q` (periode), `page`, `limit`. |
+| POST | `/fees` | PENGURUS | Buat tagihan untuk semua user AKTIF: `periode` (maks 20, unik), `nominal` (1 sampai 10.000.000), `jatuh_tempo` (YYYY-MM-DD). Mengembalikan `{ fee, jumlah_tagihan }`. |
+| GET | `/fees/:id` | PENGURUS | Tagihan, `ringkasan`, dan `pembayaran`. Query: `q` (nama/NIM anggota), `status`. |
+| PUT | `/fees/:id` | PENGURUS | Ubah; kirim field yang berubah saja. 409 jika nominal diubah padahal sudah ada yang LUNAS. |
+| DELETE | `/fees/:id` | PENGURUS | Hapus permanen beserta pembayaran dan file bukti. 409 jika sudah ada yang LUNAS. |
+| POST | `/fees/:id/sync` | PENGURUS | Tambahkan user AKTIF yang belum punya tagihan ini, mis. anggota baru. Mengembalikan `{ ditambahkan }`. |
+| PATCH | `/fees/payments/:paymentId/verify` | PENGURUS | MENUNGGU_VERIFIKASI → LUNAS (TRANSFER). |
+| PATCH | `/fees/payments/:paymentId/reject` | PENGURUS | MENUNGGU_VERIFIKASI → BELUM_BAYAR: `{ alasan }`, minimal 5 karakter. File bukti dihapus. |
+| PATCH | `/fees/payments/:paymentId/cash` | PENGURUS | BELUM_BAYAR atau MENUNGGU_VERIFIKASI → LUNAS (TUNAI). |
+| PATCH | `/fees/payments/:paymentId/revert` | PENGURUS | Koreksi LUNAS → BELUM_BAYAR: `{ alasan }`. |
+| GET | `/fees/recap` | PENGURUS | Rekap kas, `per_periode`, dan `penunggak`. Query: `dari`, `sampai` (jatuh tempo; default semua). |
+| POST | `/fees/reminders/run` | PENGURUS | Jalankan pengingat hari ini sekarang juga (untuk demo). |
+
+- **Uang** selalu integer Rupiah; `total_*` berupa Rupiah, sedangkan `lunas`, `menunggu`, `belum_bayar`, dan `belum_lunas` berupa jumlah tagihan. `ringkasan` tidak mengikuti filter.
+- **`tanggal`** pembayaran adalah tanggal LUNAS (WIB, YYYY-MM-DD).
+- **Menunggak** (`terlambat`, `penunggak`, `total_tunggakan`): belum LUNAS, termasuk yang menunggu verifikasi, dan jatuh temponya sebelum hari ini.
+- **Bukti bayar** tidak bisa dibuka lewat `/uploads/bukti/...` (404). Aplikasi harus mengirim header `Authorization` saat memuat gambarnya.
+- Notifikasi (tipe `IURAN`): tagihan baru, hasil verifikasi, penolakan, dan pembayaran tunai ke anggota; bukti baru ke Pengurus AKTIF.
+
+### Pengingat otomatis
+
+Setiap hari pukul 08:00 WIB, cron (`src/jobs/feeReminder.job.js`) mengingatkan pembayaran BELUM_BAYAR yang jatuh tempo 3 hari lagi. Notifikasi yang sama tidak dikirim dua kali di hari yang sama.
+
+- Cron berjalan di dalam proses server. Kalau server mati pada pukul 08:00, pengingat hari itu terlewat; jalankan `POST /fees/reminders/run` di hari yang sama.
+- `ENABLE_CRON=false` di `.env` mematikan cron. Nilai lain, atau tidak diisi, berarti aktif.
+
 ## Database
 
 PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
@@ -300,3 +343,6 @@ Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan 
 | Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | Selesai |
 | Pertandingan | Daftar/cari/filter + rekor, tambah, ubah, roster, skor per babak + OT, batalkan, hapus, notifikasi | Selesai |
 | Statistik pemain | Input box score, ubah/hapus per baris, rata-rata, persentase, EFF, tren, leaderboard, pencarian, unit test | Selesai |
+| Iuran | Tagihan per periode, bukti bayar, verifikasi/tolak/tunai/koreksi, sync anggota baru, rekap & penunggak, riwayat sendiri, pengingat H-3 | Selesai |
+
+Minggu 2 ditutup dengan lima modul: jadwal, presensi, pertandingan, statistik, dan iuran. Yang belum dibuat: pengingat 2 jam sebelum latihan.

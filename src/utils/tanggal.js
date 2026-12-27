@@ -58,6 +58,7 @@ const formatTanggal = (tanggal) => {
 const formatJam = (jam) => String(jam).slice(0, 5);
 
 module.exports = {
+  ZONA,
   sekarangWib,
   waktuWib,
   isTanggalValid,
