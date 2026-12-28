@@ -1,6 +1,6 @@
 # Kesesuaian Backend dengan SRS v0.6
 
-Keadaan 26 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perilaku aplikasi Android belum diperiksa.
+Keadaan 28 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perilaku aplikasi Android belum diperiksa.
 
 ## Autentikasi (3.1)
 
@@ -82,13 +82,43 @@ Keadaan 26 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perila
 | REQ-STA-8 Ubah dan hapus | Sesuai | Dialog konfirmasi bagian Android |
 | REQ-STA-9 Pencarian | Sesuai | |
 
+## Iuran Anggota (3.7)
+
+| Kebutuhan | Status backend | Catatan |
+| --- | --- | --- |
+| REQ-FEE-1 Buat tagihan | Sesuai | F27, F28 |
+| REQ-FEE-2 Unggah bukti | Sesuai | F26 |
+| REQ-FEE-3 Verifikasi, tolak, tunai | Sesuai | Ditambah koreksi LUNAS (F28) |
+| REQ-FEE-4 Tiga status | Sesuai | |
+| REQ-FEE-5 Rekap kas dan penunggak | Sesuai | F29 |
+| REQ-FEE-6 Pengingat 3 hari | Sesuai | Terlewat jika server mati pukul 08:00 (F30) |
+| REQ-FEE-7 Riwayat sendiri | Sesuai | |
+| REQ-FEE-8 Ubah dan hapus | Sesuai | F27; dialog konfirmasi bagian Android |
+| REQ-FEE-9 Pencarian | Sesuai | Anggota juga bisa dicari lewat NIM |
+
+## Analisis AI (3.8)
+
+| Kebutuhan | Status backend | Catatan |
+| --- | --- | --- |
+| REQ-AI-1 Evaluasi minimal 3 pertandingan | Sesuai | |
+| REQ-AI-2 Isi evaluasi | Sesuai | |
+| REQ-AI-3 Program latihan | Sesuai | F35 |
+| REQ-AI-4 Starting five | Sesuai | F35 |
+| REQ-AI-5 Anonimisasi | Sesuai | F32 |
+| REQ-AI-6 Format JSON | Sesuai | Diminta ulang sekali jika tidak valid (F34) |
+| REQ-AI-7 Hasil disimpan | Sesuai | |
+| REQ-AI-8 Label rekomendasi | Sesuai | Dikirim di field `label`; tampilannya bagian Android |
+| REQ-AI-9 Hak akses | Sesuai | Anggota juga boleh meminta latihan untuk dirinya (F35) |
+| REQ-AI-10 Batas 10 per hari | Berbeda | Yang dihitung analisis yang berhasil, bukan panggilan API (F33) |
+| REQ-AI-11 Konfigurasi `.env` | Sesuai | F31 |
+| REQ-AI-12 Layanan sibuk | Sesuai | Berlaku juga untuk galat 5xx (F34) |
+| REQ-AI-13 Cache | Sesuai | F33 |
+
 ## Fitur yang API-nya belum dibuat
 
 Tabel databasenya sudah ada, tetapi endpoint-nya belum:
 
-- Iuran (REQ-FEE)
-- Analisis AI (REQ-AI)
-- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, presensi, dan pertandingan sudah disimpan di database, tetapi belum bisa dibaca lewat API.
+- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, presensi, pertandingan, iuran, dan analisis AI sudah disimpan di database, tetapi belum bisa dibaca lewat API.
 
 Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap dari modul di atas.
 
@@ -99,7 +129,7 @@ Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap 
 | NFR-SEC-1 bcrypt cost 10 | Sesuai | T3 |
 | NFR-SEC-2 Token dan peran di tiap endpoint | Sesuai | Untuk endpoint yang sudah ada |
 | NFR-SEC-3 Rahasia di `.env` | Sesuai | `.env` diabaikan git dan tidak pernah di-commit |
-| NFR-SEC-4 Anonimisasi data AI | Belum | Menunggu modul AI |
+| NFR-SEC-4 Anonimisasi data AI | Sesuai | F32 |
 | NFR-SEC-5 Kode presensi per sesi | Sesuai | F17 |
 | NFR-SEC-6 Refresh token di-hash dan dicabut | Sesuai | F10 |
 | NFR-SEC-7 ORM dan validasi input | Sesuai | Untuk endpoint yang sudah ada |
@@ -133,6 +163,16 @@ Teks berikut bisa dipakai kalau SRS diperbarui ke versi berikutnya. PDF SRS v0.6
 | REQ-MTC-4 | ... skor per kuarter **dan babak tambahan (OT)**; **skor akhir tidak boleh seri** ... |
 | REQ-STA-3 | ... **tembakan tiga angka melebihi field goal, dan tembakan dua angka yang masuk melebihi percobaannya**; **poin dihitung sistem dari FG, 3PT, dan FT**. |
 | REQ-STA-6 | ... **kategori persentase hanya memuat pemain dengan minimal 5 attempt**. |
+| REQ-FEE-1 | ... **periode harus unik; anggota yang baru aktif dapat ditambahkan ke tagihan yang sudah ada**. |
+| REQ-FEE-2 | ... **bukti hanya dapat dilihat oleh pemilik pembayaran dan Pengurus**. |
+| REQ-FEE-3 | ... **serta mengoreksi pembayaran Lunas yang salah, dengan alasan**. |
+| REQ-FEE-5 | ... anggota yang menunggak **(belum Lunas dan sudah melewati jatuh tempo)**. |
+| REQ-FEE-8 | ... **nominal tidak dapat diubah jika sudah ada pembayaran Lunas**. |
+| 3.8 dan 4.3 | **Layanan AI yang kompatibel OpenAI (mis. Groq, Gemini, atau Ollama)**, bukan hanya Groq |
+| REQ-AI-5 | ... (gunakan **kode per analisis, mis. P1**). |
+| REQ-AI-9 | Anggota hanya dapat menjalankan Evaluasi AI **dan rekomendasi latihan** untuk dirinya sendiri ... |
+| REQ-AI-10 | Sistem harus membatasi **analisis AI baru yang berhasil** maksimal 10 kali per pengguna per hari ... |
+| REQ-AI-12 | ... HTTP 429, **galat server (5xx)**, atau tidak merespons dalam 30 detik ... |
 | Kamus Data `users.foto_path` | Path file relatif terhadap folder `uploads/`, contoh `profiles/<uuid>.jpg` |
 | Activity Diagram Registrasi | Tentukan cara calon anggota yang ditolak mengetahui hasilnya (F5) |
 | Revision History | Tambahkan baris versi baru beserta ringkasan perubahan di atas |

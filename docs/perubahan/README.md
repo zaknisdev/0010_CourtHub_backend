@@ -3,12 +3,12 @@
 Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahkan di luar, rancangan awal, beserta alasannya.
 
 - **Acuan:** `SRS_CourtHub_AI_v0.6.pdf` (9 Desember 2026)
-- **Cakupan:** backend (`0010_CourtHub_backend`), keadaan 26 Desember 2026. Aplikasi Android belum dibandingkan dengan SRS.
+- **Cakupan:** backend (`0010_CourtHub_backend`), keadaan 28 Desember 2026. Aplikasi Android belum dibandingkan dengan SRS.
 - **Lokasi:** `D:\Projects\perubahan` (bersama SRS) dan salinannya di `docs/perubahan` dalam repo backend. Kalau salah satu diubah, salin juga ke yang lain.
 
 | Dokumen | Isi |
 | --- | --- |
-| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, presensi, pertandingan, dan statistik, serta teknologi |
+| [01-fitur.md](01-fitur.md) | Perubahan modul auth, anggota, profil, jadwal, presensi, pertandingan, statistik, iuran, dan analisis AI, serta teknologi |
 | [02-keamanan.md](02-keamanan.md) | Rate limiting, helmet, CORS, batas password, algoritma JWT |
 | [03-kesesuaian-srs.md](03-kesesuaian-srs.md) | Status tiap kebutuhan SRS dan usulan teks revisi SRS |
 
@@ -43,9 +43,20 @@ Jenis: **Beda** = tidak sama dengan SRS; **Rinci** = SRS tidak menyebut detailny
 | F23 | Aturan input statistik; poin dihitung server | REQ-STA-1, 3 | Rinci | `poin` tidak perlu dikirim |
 | F24 | Syarat dan urutan leaderboard | REQ-STA-6 | Rinci | Kategori persentase butuh 5 attempt |
 | F25 | Batas data yang dilihat Anggota | REQ-STA-7 | Rinci | Total poin tim `null` untuk Anggota |
+| F26 | Bukti pembayaran hanya bisa dibuka pemilik dan Pengurus | REQ-FEE-2 | Rinci | Muat gambar bukti dengan header `Authorization` |
+| F27 | Aturan periode dan nominal tagihan | REQ-FEE-1, 8 | Rinci | Pesan 400/409 baru |
+| F28 | Sync anggota baru dan koreksi pembayaran LUNAS | REQ-FEE-1, 3 | Tambahan | Endpoint `/sync` dan `/revert` |
+| F29 | Definisi menunggak | REQ-FEE-5 | Rinci | `total_tunggakan` hanya yang lewat jatuh tempo |
+| F30 | Pengingat lewat cron 08:00 WIB dan notifikasi iuran lain | REQ-FEE-6 | Rinci | Notifikasi tipe `IURAN` |
+| F31 | Layanan AI bisa diganti; diuji dengan Gemini | 3.8, REQ-AI-11 | Rinci | Tidak ada |
+| F32 | Pemain dikirim ke AI sebagai kode P1, P2, ... | REQ-AI-5 | Rinci | Tidak ada, nama sudah dipetakan kembali |
+| F33 | Kuota menghitung analisis baru yang berhasil | REQ-AI-10, 13 | Beda | Timeout minimal 70 detik; `force` untuk analisis baru |
+| F34 | Kode status galat AI | REQ-AI-6, 12 | Rinci | Status 422, 429, 500, 502, 503 |
+| F35 | Anggota boleh meminta program latihan untuk dirinya | REQ-AI-3, 9 | Tambahan | Tombol latihan boleh tampil untuk Anggota |
 | T1 | Express 5, bukan Express 4 | 4.3 | Beda | Tidak ada |
 | T2 | Butuh Node.js 22 ke atas, bukan 20 LTS | 2.4, 4.3 | Beda | Tidak ada |
 | T3 | `bcryptjs`, bukan `bcrypt` | 4.3 | Beda | Tidak ada |
+| T4 | node-cron dan zod | 4.3 | Tambahan | Tidak ada |
 | K1 | Rate limiting di endpoint auth | 5.3 | Tambahan | **Status baru 429** |
 | K2 | Header keamanan (helmet) | 5.3 | Tambahan | Tidak ada untuk Android |
 | K3 | CORS ditutup secara default | 5.3 | Tambahan | Hanya client web |

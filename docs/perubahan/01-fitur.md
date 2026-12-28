@@ -231,6 +231,102 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 
 **File:** `src/services/stat.service.js`, `src/services/statCalc.js`, `src/validators/stat.validators.js`, `src/routes/stat.routes.js`, `src/routes/match.routes.js`
 
+## Iuran
+
+### F26. Bukti pembayaran
+
+- **SRS:** Anggota mengunggah bukti JPG/PNG maksimal 2 MB; file disimpan di `uploads/`.
+- **Dibuat:**
+  - file disimpan di `uploads/bukti/` dengan nama acak, dan **tidak bisa** dibuka lewat `/uploads` (404), berbeda dengan foto profil;
+  - file hanya bisa diambil pemilik pembayaran atau Pengurus lewat `GET /api/fees/payments/:paymentId/bukti`;
+  - bukti boleh diganti selama belum LUNAS, dan file lama dihapus. Bukti yang ditolak juga dihapus.
+- **Alasan:** bukti transfer bisa memuat nama dan nomor rekening.
+- **Dampak ke client:** gambar bukti harus dimuat dengan header `Authorization`.
+- **File:** `src/middlewares/uploadBukti.js`, `src/middlewares/tolakBukti.js`, `src/utils/fileStorage.js`
+
+### F27. Aturan tagihan
+
+- **SRS:** Pengurus membuat, mengubah, dan menghapus tagihan; yang sudah punya pembayaran LUNAS tidak bisa dihapus.
+- **Dibuat:** semua itu, ditambah:
+  - periode harus unik (huruf besar/kecil dianggap sama). Pemeriksaannya di kode, karena tabel `fees` tidak punya unique constraint;
+  - nominal 1 sampai 10.000.000, dan tidak bisa diubah jika sudah ada pembayaran LUNAS;
+  - tagihan dibuat untuk semua user AKTIF, termasuk Pengurus.
+
+### F28. Sync anggota baru dan koreksi LUNAS
+
+- **SRS:** tidak menyebut anggota yang baru aktif setelah tagihan dibuat, maupun pembayaran yang salah diverifikasi.
+- **Dibuat:**
+  - `POST /api/fees/:id/sync` menambahkan user AKTIF yang belum punya tagihan itu;
+  - `PATCH /api/fees/payments/:paymentId/revert` mengembalikan LUNAS menjadi BELUM_BAYAR dengan alasan wajib. Alasannya disimpan di `alasan_tolak`, dan tidak ada notifikasi ke anggota.
+
+### F29. Rekap dan penunggak
+
+- **SRS:** rekap memuat total tagihan, total terbayar, dan daftar penunggak, tanpa definisi menunggak.
+- **Dibuat:** menunggak = belum LUNAS (termasuk yang menunggu verifikasi) dan jatuh temponya sebelum hari ini (WIB). `total_tunggakan` hanya menghitung yang menunggak, jadi bukan total tagihan dikurangi total terbayar.
+- **Alasan:** tagihan yang belum jatuh tempo belum bisa disebut tunggakan.
+
+### F30. Pengingat dan notifikasi iuran
+
+- **SRS:** pengingat 3 hari sebelum jatuh tempo kepada yang belum bayar.
+- **Dibuat:**
+  - cron harian pukul 08:00 WIB di dalam proses server, bisa dimatikan dengan `ENABLE_CRON=false`. Notifikasi yang sama tidak dikirim dua kali sehari;
+  - `POST /api/fees/reminders/run` untuk menjalankannya secara manual;
+  - notifikasi tipe `IURAN` juga dikirim untuk tagihan baru, hasil verifikasi, penolakan, dan pembayaran tunai (ke anggota), serta bukti baru (ke Pengurus).
+- **Batasan:** kalau server mati pada pukul 08:00, pengingat hari itu tidak dikirim otomatis setelahnya.
+
+**File:** `src/services/fee.service.js`, `src/jobs/feeReminder.job.js`, `src/validators/fee.validators.js`, `src/routes/fee.routes.js`
+
+## Analisis AI
+
+### F31. Layanan AI bisa diganti
+
+- **SRS:** Groq dengan model Llama; penyedia lain yang kompatibel OpenAI boleh dipakai lewat `.env` (REQ-AI-11).
+- **Dibuat:** sesuai SRS. Pengujian nyata memakai Gemini (`gemini-3.5-flash-lite`); Groq dan Ollama belum diuji. Nama variabel tetap `GROQ_API_KEY` walau penyedianya bukan Groq.
+- **Tambahan:** `AI_MOCK=true` memberi respons tiruan untuk pengujian tanpa memakai kuota.
+
+### F32. Anonimisasi
+
+- **SRS:** nama, NIM, dan no. HP tidak boleh dikirim; gunakan ID/inisial.
+- **Dibuat:**
+  - pemain dikirim sebagai `P1`, `P2`, dst., bukan ID atau inisial. Email, nama lawan, dan lokasi juga tidak dikirim;
+  - yang dikirim: posisi, tinggi, angkatan, statistik, tanggal dan jenis pertandingan, dan persentase kehadiran;
+  - hasil disimpan dalam versi berkode. Kode diganti nama saat dibaca, memakai pemetaan kode ke id user yang disimpan di `input_ringkas` dan tidak ikut dikirim ke layanan AI.
+- **Alasan:** inisial masih bisa menunjuk orang tertentu di tim kecil. Pemetaan disimpan supaya hasil lama tetap benar walau roster berubah.
+
+### F33. Kuota dan cache
+
+- **SRS:** pemanggilan AI maksimal 10 kali per pengguna per hari; hasil tersimpan dipakai jika data belum berubah.
+- **Dibuat:**
+  - yang dihitung adalah analisis baru yang **berhasil**, per hari WIB. Cache dan kegagalan tidak dihitung;
+  - satu analisis bisa memanggil AI dua kali, karena jawaban yang tidak sesuai skema diminta ulang sekali. Jadi jumlah panggilan sebenarnya bisa lebih dari 10;
+  - cache berlaku untuk semua user yang berhak melihat target yang sama, dan bisa dilewati dengan `force: true`;
+  - analisis seorang user diproses bergantian, jadi tombol yang ditekan dua kali tidak memakai dua kuota.
+- **Dampak ke client:** pakai timeout minimal 70 detik (dua panggilan, masing-masing maksimal 30 detik).
+
+### F34. Pesan galat AI
+
+- **SRS:** 429 atau tidak merespons dalam 30 detik menampilkan "Layanan AI sedang sibuk..." beserta hasil terakhir.
+- **Dibuat:**
+
+| Status | Penyebab |
+| --- | --- |
+| 422 | Kurang dari 3 pertandingan dengan statistik |
+| 429 | Kuota harian habis |
+| 500 | API key, alamat, atau nama model salah |
+| 502 | Jawaban AI tetap tidak sesuai skema setelah diminta ulang |
+| 503 | Layanan AI membalas 429 atau 5xx, timeout, atau tidak terhubung. `data.terakhir` berisi analisis terakhir atau `null` |
+
+### F35. Hak akses dan syarat analisis
+
+- **SRS:** Anggota hanya menjalankan Evaluasi AI untuk dirinya; latihan tim dan starting five hanya untuk Pengurus. Latihan per pemain oleh Anggota tidak disebut.
+- **Dibuat:**
+  - Anggota juga boleh meminta program latihan untuk dirinya sendiri, dan hanya melihat riwayat analisis tentang dirinya;
+  - analisis memakai maksimal 10 pertandingan SELESAI terakhir dan kehadiran 30 hari terakhir. Latihan juga butuh minimal 3 pertandingan;
+  - starting five hanya untuk pertandingan TERJADWAL dengan minimal 5 pemain aktif di roster;
+  - pemain mendapat notifikasi jika Pengurus membuat evaluasi atau program latihan untuknya. Tipenya `PENGINGAT` karena Kamus Data tidak punya tipe khusus AI.
+
+**File:** `src/services/ai.service.js`, `src/services/ai/`, `src/validators/ai.validators.js`, `src/routes/ai.routes.js`, `src/constants/ai.js`
+
 ## Teknologi
 
 ### T1. Express 5
@@ -248,11 +344,17 @@ Jadwal yang dibatalkan tidak bisa diaktifkan lagi; buat jadwal baru sebagai gant
 
 - **SRS:** `bcrypt`. **Dipakai:** `bcryptjs`, implementasi JavaScript dengan format hash yang sama dan tanpa kompilasi native. Cost tetap 10 sesuai NFR-SEC-1.
 
+### T4. node-cron dan zod
+
+- **SRS:** tidak disebut. **Dipakai:** `node-cron` untuk pengingat iuran (F30) dan `zod` untuk memeriksa bentuk JSON dari AI (REQ-AI-6).
+
 ## Bukan perubahan rancangan
 
 - Route percobaan `GET /auth/pengurus-only` sudah dihapus karena `/members` memakai pemeriksaan peran yang sama. Script lama `auth-test.js` masih memanggilnya, jadi kasus 10 dan 11 akan gagal kalau dijalankan lagi.
 
 ## Keterbatasan yang diketahui
 
-- Foto di `/uploads` bisa dibuka tanpa login oleh siapa pun yang tahu alamatnya.
+- Foto profil di `/uploads` bisa dibuka tanpa login oleh siapa pun yang tahu alamatnya. Bukti pembayaran tidak (F26).
+- Antrean analisis AI dan jadwal pengingat iuran ada di dalam proses server, jadi server hanya boleh dijalankan satu instance.
+- Isi analisis AI hanya diperiksa bentuknya, bukan kebenarannya. Label "Rekomendasi AI" (REQ-AI-8) wajib ditampilkan.
 - Upload hanya memeriksa mimetype dan ekstensi, bukan isi file.
