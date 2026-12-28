@@ -326,6 +326,27 @@ Cukup ubah `.env` lalu restart server:
 
 `AI_MOCK=true` mengembalikan respons tiruan tanpa memanggil layanan apa pun. Hanya dalam mode ini, body `mock: "tidak_valid"` atau `"sekali_tidak_valid"` mensimulasikan jawaban AI yang rusak.
 
+## API Notifikasi
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti. Setiap user hanya mengakses notifikasinya sendiri; id milik orang lain → 404.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/notifications` | Semua role | Riwayat, terbaru dulu. Query: `tipe` (`JADWAL`, `PENGINGAT`, `PERTANDINGAN`, `IURAN`), `belum_dibaca` (`true` = hanya yang belum dibaca, `false` = hanya yang sudah), `page`, `limit`. Mengembalikan `{ items, pagination }`. |
+| GET | `/notifications/unread-count` | Semua role | `{ total, per_tipe }`, keempat tipe selalu ada. |
+| GET | `/notifications/since` | Semua role | Untuk polling. Query: `after_id`, `limit` (default 50, maks 100). Mengembalikan `{ items, latest_id }`, urut id terlama dulu. |
+| PATCH | `/notifications/:id/read` | Semua role | Tandai satu notifikasi dibaca. |
+| PATCH | `/notifications/read-all` | Semua role | Tandai semua dibaca, atau per tipe dengan `?tipe=`. Mengembalikan `{ diperbarui }`. |
+| DELETE | `/notifications/:id` | Semua role | Hapus permanen. |
+
+**Polling (WorkManager):**
+
+1. Pertama kali, panggil `/notifications/since` tanpa `after_id`. Responsnya hanya `{ latest_id }` (0 jika belum ada notifikasi); simpan nilainya.
+2. Berikutnya kirim `after_id=<latest_id tersimpan>`, tampilkan `items`, lalu simpan `latest_id` yang baru.
+3. Jika jumlah `items` sama dengan `limit`, langsung panggil lagi karena mungkin masih ada sisanya.
+
+`created_at` berformat ISO UTC. Response hanya memuat `tipe`, tanpa tautan ke data asalnya.
+
 ## Database
 
 PostgreSQL di Supabase, dikelola lewat migration Sequelize (`src/migrations`). Semua nama tabel/kolom snake_case; nilai enum disimpan sebagai `VARCHAR` + `CHECK` constraint.
@@ -392,3 +413,10 @@ Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan 
 | Iuran | Tagihan per periode, bukti bayar, verifikasi/tolak/tunai/koreksi, sync anggota baru, rekap & penunggak, riwayat sendiri, pengingat H-3 | Selesai |
 
 Minggu 2 ditutup dengan lima modul: jadwal, presensi, pertandingan, statistik, dan iuran. Yang belum dibuat: pengingat 2 jam sebelum latihan.
+
+### Minggu 3 (29 Des – 4 Jan)
+
+| Fitur | Cakupan | Status |
+| --- | --- | --- |
+| Analisis AI | Evaluasi pemain, program latihan pemain/tim, starting five, anonimisasi, cache, kuota harian, riwayat, unit test | Selesai (lebih awal, 28 Des) |
+| Notifikasi | Riwayat + filter, jumlah belum dibaca, polling, tandai dibaca (satu/semua/per tipe), hapus | Selesai (lebih awal, 28 Des) |
