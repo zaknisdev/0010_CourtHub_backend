@@ -413,6 +413,25 @@ const recap = async (query) => {
   return { periode, items };
 };
 
+// Map(user id -> persentase kehadiran 30 hari terakhir). null jika belum ada sesi yang ditutup,
+// supaya analisis AI tidak menganggapnya 0%.
+const persentaseKehadiran = async (userIds) => {
+  const periode = buatPeriode({});
+  const [totalSesi, jumlah] = await Promise.all([
+    hitungSesiDitutup(periode),
+    hitungPerStatus('user_id', {
+      where: { user_id: userIds },
+      include: presensiSesiDitutup(periode),
+    }),
+  ]);
+  return new Map(
+    userIds.map((id) => [
+      id,
+      totalSesi === 0 ? null : denganPersentase(totalSesi, jumlah.get(id)).persentase_kehadiran,
+    ])
+  );
+};
+
 // ---------- semua role ----------
 
 const getActiveSession = async (user) => {
@@ -540,6 +559,7 @@ module.exports = {
   createRecord,
   updateRecord,
   recap,
+  persentaseKehadiran,
   getActiveSession,
   scan,
   requestPermission,

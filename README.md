@@ -10,7 +10,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 - Multer (upload file)
 - helmet & express-rate-limit (keamanan)
 - node-cron (pengingat iuran harian)
-- OpenAI SDK ke endpoint Groq (`llama-3.3-70b-versatile`)
+- OpenAI SDK ke layanan AI yang kompatibel OpenAI (default Groq, `llama-3.3-70b-versatile`; bisa diganti lewat `.env`)
+- Zod (validasi JSON dari AI)
 - Nodemon & sequelize-cli (development)
 
 ## Struktur Folder
@@ -29,6 +30,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
 └── src/
     ├── app.js            # Entry point Express
     ├── constants/
+    │   ├── ai.js         # Batas kuota dan jumlah pertandingan analisis AI
     │   ├── attendance.js # Batas terlambat, format kode & QR presensi
     │   ├── enums.js      # Nilai enum (role, status, posisi, dll.)
     │   └── match.js      # Batas roster, babak, dan skor pertandingan
@@ -54,6 +56,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     ├── routes/
     │   └── index.js      # Router utama (/api)
     ├── services/         # Logika bisnis
+    │   └── ai/           # Client AI, anonimisasi, prompt, dan skema hasil
     ├── validators/       # Skema validasi per modul
     ├── seeders/          # Seeder akun Pengurus pertama
     └── utils/
@@ -99,7 +102,7 @@ Server listen di `0.0.0.0`, jadi HP di jaringan Wi-Fi yang sama bisa mengakses l
 | Script | Fungsi |
 | --- | --- |
 | `npm start` | Menjalankan server tanpa nodemon |
-| `npm test` | Unit test perhitungan statistik (tanpa database) |
+| `npm test` | Unit test statistik, anonimisasi & prompt AI, skema hasil, dan client AI (tanpa database) |
 | `npm run db:migrate` | Menjalankan semua migration |
 | `npm run db:seed` | Menjalankan semua seeder |
 | `npm run db:reset` | Undo semua migration, migrate ulang, lalu seed |
@@ -279,6 +282,49 @@ Setiap hari pukul 08:00 WIB, cron (`src/jobs/feeReminder.job.js`) mengingatkan p
 
 - Cron berjalan di dalam proses server. Kalau server mati pada pukul 08:00, pengingat hari itu terlewat; jalankan `POST /fees/reminders/run` di hari yang sama.
 - `ENABLE_CRON=false` di `.env` mematikan cron. Nilai lain, atau tidak diisi, berarti aktif.
+
+## API Analisis AI
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| POST | `/ai/evaluation` | Semua role | Evaluasi pemain: `{ user_id?, force? }`. Tanpa `user_id` = diri sendiri; Anggota hanya dirinya (403). |
+| POST | `/ai/training` | Semua role | Program latihan: `{ scope: "pemain"\|"tim", user_id?, force? }`. Scope `tim` khusus Pengurus. |
+| POST | `/ai/starting-five` | PENGURUS | Saran 5 pemain inti: `{ match_id, force? }`. 409 jika pertandingan bukan TERJADWAL atau roster kurang dari 5 pemain aktif. |
+| GET | `/ai/analyses` | Semua role | Riwayat, terbaru dulu. Query: `tipe`, `user_id`, `match_id`, `page`, `limit`. Anggota hanya melihat analisis tentang dirinya. |
+| GET | `/ai/analyses/:id` | Semua role | Detail, aturan akses sama. |
+| GET | `/ai/quota` | Semua role | `{ terpakai, batas, sisa, reset_pada }`. |
+
+Response analisis: `{ id, tipe, scope, target, match, hasil, dibuat_pada, label, dariCache, kuota }` (`dariCache` dan `kuota` tidak ada di riwayat). `label` wajib ditampilkan bersama hasilnya.
+
+**Isi `hasil`:**
+
+| Tipe | Bentuk |
+| --- | --- |
+| EVALUASI | `{ ringkasan, kekuatan[2-5], kelemahan[2-5], tren: { arah: naik\|turun\|stabil, penjelasan }, perbandingan_tim }` |
+| LATIHAN | `{ fokus[1-4], frekuensi_per_minggu, program[1-7]: { hari, fokus, latihan[1-6]: { nama, durasi_menit, set_repetisi, deskripsi } }, catatan }` |
+| STARTING5 | `{ lineup[5]: { kode, pemain: { id, nama, nomor_punggung, posisi, foto_url }, posisi, alasan }, catatan }`. `posisi` di luar `pemain` adalah posisi yang disarankan. |
+
+- **Data yang dianalisis:** maksimal 10 pertandingan SELESAI terakhir dan persentase kehadiran 30 hari terakhir. Evaluasi dan latihan butuh minimal 3 pertandingan dengan statistik (kurang → 422).
+- **Privasi:** nama, NIM, email, dan no. HP tidak pernah dikirim ke layanan AI. Pemain disebut `P1`, `P2`, dst.; yang tersimpan di database juga versi berkode. Kode diganti nama saat hasil dibaca.
+- **Cache:** jika datanya belum berubah sejak analisis terakhir, hasil tersimpan dikembalikan dengan `dariCache: true`, tanpa memakai kuota. `force: true` meminta analisis baru.
+- **Kuota:** 10 analisis baru per user per hari, reset pukul 00:00 WIB (penuh → 429). Cache dan kegagalan tidak dihitung.
+- **Waktu tunggu:** satu panggilan AI maksimal 30 detik, dan diulang sekali jika jawabannya tidak sesuai skema. Beri client timeout minimal 70 detik.
+- **Galat:** 502 jawaban AI tetap tidak valid; 503 layanan sibuk, dengan `data.terakhir` berisi analisis terakhir yang tersimpan (atau `null`); 500 "Konfigurasi layanan AI bermasalah", periksa `.env` dan log server.
+- Notifikasi (tipe `PENGINGAT`) dikirim ke pemain jika Pengurus membuat evaluasi atau program latihan untuknya.
+
+### Mengganti layanan AI
+
+Cukup ubah `.env` lalu restart server:
+
+| Layanan | `AI_BASE_URL` | `AI_MODEL` | `GROQ_API_KEY` |
+| --- | --- | --- | --- |
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | key dari Groq |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | mis. `gemini-3.5-flash-lite` | key dari Google AI Studio |
+| Ollama (lokal) | `http://localhost:11434/v1` | `<model>` yang sudah di-pull | `ollama` |
+
+`AI_MOCK=true` mengembalikan respons tiruan tanpa memanggil layanan apa pun. Hanya dalam mode ini, body `mock: "tidak_valid"` atau `"sekali_tidak_valid"` mensimulasikan jawaban AI yang rusak.
 
 ## Database
 

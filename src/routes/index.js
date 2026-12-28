@@ -1,6 +1,7 @@
 const express = require('express');
 const { sequelize } = require('../models');
 const { success } = require('../utils/response');
+const aiRoutes = require('./ai.routes');
 const attendanceRoutes = require('./attendance.routes');
 const authRoutes = require('./auth.routes');
 const feeRoutes = require('./fee.routes');
@@ -31,5 +32,6 @@ router.use('/attendance', attendanceRoutes);
 router.use('/matches', matchRoutes);
 router.use('/stats', statRoutes);
 router.use('/fees', feeRoutes);
+router.use('/ai', aiRoutes);
 
 module.exports = router;
