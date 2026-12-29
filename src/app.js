@@ -1,4 +1,6 @@
 require('dotenv').config({ quiet: true });
+// Sebelum require lain: models/index.js langsung membutuhkan DATABASE_URL
+require('./config/env')();
 
 const os = require('os');
 const path = require('path');
