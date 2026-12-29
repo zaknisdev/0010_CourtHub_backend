@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const { Op } = require('sequelize');
 const { sequelize, Fee, FeePayment, Notification } = require('../models');
 const { kirimKeUser } = require('../services/notification.service');
+const { catatError } = require('../utils/log');
 const { formatRupiah } = require('../utils/rupiah');
 const { ZONA, sekarangWib, waktuWib, tambahHari, formatTanggal } = require('../utils/tanggal');
 
@@ -62,7 +63,7 @@ const jadwalkanPengingat = () =>
         const { dibuat, dilewati } = await jalankanPengingat();
         console.log(`Pengingat iuran: ${dibuat} notifikasi dibuat, ${dilewati} dilewati`);
       } catch (err) {
-        console.error('Pengingat iuran gagal:', err);
+        catatError('Pengingat iuran', err);
       }
     },
     { timezone: ZONA }

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { catatError } = require('./log');
 
 const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads');
 const PROFILES_DIR = path.join(UPLOADS_DIR, 'profiles');
@@ -33,7 +34,7 @@ const buatPenghapus = (dir) => async (filePath) => {
   try {
     await fs.promises.unlink(path.join(dir, nama));
   } catch (err) {
-    if (err.code !== 'ENOENT') console.error('Gagal menghapus file upload:', err);
+    if (err.code !== 'ENOENT') catatError('Menghapus file upload', err);
   }
 };
 
