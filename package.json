@@ -9,6 +9,8 @@
     "test": "node --test",
     "db:migrate": "sequelize-cli db:migrate",
     "db:seed": "sequelize-cli db:seed:all",
+    "db:seed:demo": "sequelize-cli db:seed:all --seeders-path src/seeders/demo",
+    "db:seed:demo:undo": "sequelize-cli db:seed:undo:all --seeders-path src/seeders/demo",
     "db:reset": "sequelize-cli db:migrate:undo:all && sequelize-cli db:migrate && sequelize-cli db:seed:all"
   },
   "repository": {
