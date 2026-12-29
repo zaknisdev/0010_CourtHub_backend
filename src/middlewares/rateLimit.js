@@ -7,6 +7,7 @@ const { normalizeEmail } = require('../utils/user');
 
 const MENIT = 60 * 1000;
 
+// `pesan` boleh berupa fungsi (retryAfter dalam detik) => teks
 const createLimiter = ({ pesan, ...options }) =>
   rateLimit({
     standardHeaders: 'draft-6', // RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset
@@ -14,11 +15,11 @@ const createLimiter = ({ pesan, ...options }) =>
     handler: (req, res, next) => {
       const sisaMs = req.rateLimit.resetTime.getTime() - Date.now();
       const retryAfter = Math.max(1, Math.ceil(sisaMs / 1000));
-      next(
-        new AppError(`${pesan}, coba lagi dalam ${Math.ceil(retryAfter / 60)} menit`, 429, {
-          retryAfter,
-        })
-      );
+      const teks =
+        typeof pesan === 'function'
+          ? pesan(retryAfter)
+          : `${pesan}, coba lagi dalam ${Math.ceil(retryAfter / 60)} menit`;
+      next(new AppError(teks, 429, { retryAfter }));
     },
     ...options,
   });
@@ -31,9 +32,21 @@ const hanyaHitung = (status) => ({
 
 const ipKey = (req) => ipKeyGenerator(req.ip);
 
+// Batas umum: semua request dihitung, berhasil maupun gagal. Pasang paling depan.
+const perMenit = (limit) =>
+  createLimiter({
+    windowMs: MENIT,
+    limit,
+    pesan: () => 'Terlalu banyak percobaan, coba lagi sebentar lagi',
+  });
+
+const loginMenitLimiter = perMenit(10);
+const registerMenitLimiter = perMenit(10);
+const aiLimiter = perMenit(20);
+
 const MSG_LOGIN = 'Terlalu banyak percobaan login gagal';
 
-// Pasang limiter login SETELAH validate, supaya email dipastikan berupa teks.
+// Batas untuk percobaan yang gagal. Pasang limiter login SETELAH validate, supaya email dipastikan berupa teks.
 
 // Tebak password satu akun. Kuncinya email + IP, bukan IP saja, karena satu Wi-Fi kampus
 // bisa berbagi satu IP; dan bukan email saja, supaya orang lain tidak bisa mengunci akun korban.
@@ -77,6 +90,9 @@ const gantiPasswordLimiter = createLimiter({
 });
 
 module.exports = {
+  loginMenitLimiter,
+  registerMenitLimiter,
+  aiLimiter,
   loginLimiter: [loginIpLimiter, loginAkunLimiter],
   registerLimiter,
   refreshLimiter,
