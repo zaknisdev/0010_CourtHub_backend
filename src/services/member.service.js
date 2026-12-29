@@ -1,7 +1,8 @@
 const bcrypt = require('bcryptjs');
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 const { sequelize, User, Notification } = require('../models');
 const AppError = require('../utils/AppError');
+const { USER_STATUS } = require('../constants/enums');
 const {
   BCRYPT_COST,
   normalizeEmail,
@@ -290,7 +291,21 @@ const resetPassword = async (id, actorId) => {
   return { passwordSementara };
 };
 
+// { MENUNGGU, AKTIF, NONAKTIF }, termasuk Pengurus
+const hitungPerStatus = async () => {
+  const rows = await User.findAll({
+    attributes: ['status', [fn('COUNT', col('id')), 'jumlah']],
+    group: ['status'],
+    raw: true,
+  });
+  return {
+    ...Object.fromEntries(USER_STATUS.map((status) => [status, 0])),
+    ...Object.fromEntries(rows.map((row) => [row.status, Number(row.jumlah)])),
+  };
+};
+
 module.exports = {
+  hitungPerStatus,
   findMember,
   lockMember,
   list,

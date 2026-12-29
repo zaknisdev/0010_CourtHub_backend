@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const AppError = require('./AppError');
+const { sekarangWib } = require('./tanggal');
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -23,6 +24,14 @@ const filterTanggal = ({ dari, sampai }) => {
   };
 };
 
+// Jadwal atau pertandingan yang mulainya sekarang atau nanti (WIB). `kolomJam` = kolom jam mulai.
+const mulaiSekarang = (kolomJam) => {
+  const { tanggal, jam } = sekarangWib();
+  return {
+    [Op.or]: [{ tanggal: { [Op.gt]: tanggal } }, { tanggal, [kolomJam]: { [Op.gte]: jam } }],
+  };
+};
+
 const buatHalaman = (query) => {
   const page = Number(query.page) || 1;
   const limit = Math.min(Number(query.limit) || DEFAULT_LIMIT, MAX_LIMIT);
@@ -40,4 +49,12 @@ const findByIdOrFail = async (model, id, pesan, options = {}) => {
   return row;
 };
 
-module.exports = { MAX_ID, isEmpty, mengandung, filterTanggal, buatHalaman, findByIdOrFail };
+module.exports = {
+  MAX_ID,
+  isEmpty,
+  mengandung,
+  filterTanggal,
+  mulaiSekarang,
+  buatHalaman,
+  findByIdOrFail,
+};

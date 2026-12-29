@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const { sequelize, Schedule, AttendanceSession } = require('../models');
 const AppError = require('../utils/AppError');
 const { kirimKeSemuaAnggotaAktif } = require('./notification.service');
+const { mulaiSekarang } = require('../utils/query');
 const {
   sekarangWib,
   tambahHari,
@@ -150,6 +151,17 @@ const list = async (query) => {
   return { items: rows.map((row) => toResponse(row, idBersesi.has(row.id))), pagination };
 };
 
+// Latihan AKTIF terdekat yang belum mulai, atau null
+const berikutnya = async () => {
+  const schedule = await Schedule.findOne({
+    where: { status: 'AKTIF', ...mulaiSekarang('jam_mulai') },
+    order: [['tanggal', 'ASC'], ['jam_mulai', 'ASC'], ['id', 'ASC']],
+  });
+  if (!schedule) return null;
+  const { id, tanggal, jam_mulai, jam_selesai, lokasi, materi } = toResponse(schedule);
+  return { id, tanggal, jam_mulai, jam_selesai, lokasi, materi };
+};
+
 const getById = async (id) => {
   const schedule = await findSchedule(id);
   return toResponse(schedule, await punyaSesi(schedule.id));
@@ -259,6 +271,7 @@ const remove = (id) =>
 
 module.exports = {
   list,
+  berikutnya,
   getById,
   create,
   update,

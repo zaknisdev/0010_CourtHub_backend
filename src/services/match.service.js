@@ -9,6 +9,7 @@ const {
   isEmpty,
   mengandung,
   filterTanggal,
+  mulaiSekarang,
   buatHalaman,
   findByIdOrFail,
 } = require('../utils/query');
@@ -154,6 +155,28 @@ const list = async (query) => {
     rekor,
   };
 };
+
+// Pertandingan TERJADWAL terdekat yang belum mulai, atau null
+const berikutnya = async () => {
+  const match = await Match.findOne({
+    where: { status: 'TERJADWAL', ...mulaiSekarang('jam') },
+    order: [['tanggal', 'ASC'], ['jam', 'ASC'], ['id', 'ASC']],
+  });
+  if (!match) return null;
+  const { id, lawan, tanggal, jam, lokasi, jenis } = match;
+  return {
+    id,
+    lawan,
+    tanggal,
+    jam: formatJam(jam),
+    lokasi,
+    jenis,
+    jumlah_roster: await MatchRoster.count({ where: { match_id: id } }),
+  };
+};
+
+const adaDiRoster = async (matchId, userId) =>
+  (await MatchRoster.count({ where: { match_id: matchId, user_id: userId } })) > 0;
 
 const getById = async (id) => toDetail(await findMatch(id));
 
@@ -342,6 +365,9 @@ const remove = (id) =>
 
 module.exports = {
   list,
+  hitungRekor,
+  berikutnya,
+  adaDiRoster,
   getById,
   create,
   update,

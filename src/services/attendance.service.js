@@ -388,6 +388,40 @@ const updateRecord = (id, { status, alasan }) =>
     return { ...toPresensi(row), user: toOrang(user) };
   });
 
+// [{ user, rekap }] untuk user yang cocok dengan `where`, persentase tertinggi dulu
+const rekapPerUser = async (periode, where, attributes = USER_FIELDS) => {
+  const [users, totalSesi, jumlah] = await Promise.all([
+    User.findAll({ where, attributes }),
+    hitungSesiDitutup(periode),
+    hitungPerStatus('user_id', { include: presensiSesiDitutup(periode) }),
+  ]);
+
+  const items = users
+    .map((user) => ({ user, rekap: denganPersentase(totalSesi, jumlah.get(user.id)) }))
+    .sort(
+      (a, b) =>
+        b.rekap.persentase_kehadiran - a.rekap.persentase_kehadiran ||
+        a.user.nama.localeCompare(b.user.nama, 'id') ||
+        a.user.id - b.user.id
+    );
+  return { totalSesi, items };
+};
+
+// Rekap semua user AKTIF beserta rata-rata persentasenya (0 jika belum ada sesi yang ditutup)
+const rekapTim = async (periode) => {
+  const { totalSesi, items } = await rekapPerUser(periode, { status: 'AKTIF' }, [
+    ...USER_FIELDS,
+    'angkatan',
+    'posisi',
+  ]);
+  const total = items.reduce((jumlah, { rekap }) => jumlah + rekap.persentase_kehadiran, 0);
+  return {
+    jumlah_sesi: totalSesi,
+    rata_kehadiran: items.length === 0 ? 0 : Math.round((total * 10) / items.length) / 10,
+    items,
+  };
+};
+
 const recap = async (query) => {
   const periode = buatPeriode(query);
   const where = { status: 'AKTIF' };
@@ -396,21 +430,8 @@ const recap = async (query) => {
     where[Op.or] = [{ nama: { [Op.iLike]: pattern } }, { nim: { [Op.iLike]: pattern } }];
   }
 
-  const [users, totalSesi, jumlah] = await Promise.all([
-    User.findAll({ where, attributes: USER_FIELDS }),
-    hitungSesiDitutup(periode),
-    hitungPerStatus('user_id', { include: presensiSesiDitutup(periode) }),
-  ]);
-
-  const items = users
-    .map((user) => ({ ...toOrang(user), ...denganPersentase(totalSesi, jumlah.get(user.id)) }))
-    .sort(
-      (a, b) =>
-        b.persentase_kehadiran - a.persentase_kehadiran ||
-        a.nama.localeCompare(b.nama, 'id') ||
-        a.id - b.id
-    );
-  return { periode, items };
+  const { items } = await rekapPerUser(periode, where);
+  return { periode, items: items.map(({ user, rekap }) => ({ ...toOrang(user), ...rekap })) };
 };
 
 // Map(user id -> persentase kehadiran 30 hari terakhir). null jika belum ada sesi yang ditutup,
@@ -511,11 +532,23 @@ const requestPermission = (userId, { session_id: sessionId, status, alasan }) =>
     })
   );
 
+// Default: 30 hari terakhir
+const ringkasanUser = async (userId, periode = buatPeriode({})) => {
+  const [totalSesi, jumlah] = await Promise.all([
+    hitungSesiDitutup(periode),
+    hitungPerStatus('user_id', {
+      where: { user_id: userId },
+      include: presensiSesiDitutup(periode),
+    }),
+  ]);
+  return denganPersentase(totalSesi, jumlah.get(userId));
+};
+
 const history = async (userId, query) => {
   const periode = buatPeriode(query);
   const { options, pagination } = buatHalaman(query);
 
-  const [{ rows, count }, totalSesi, jumlah] = await Promise.all([
+  const [{ rows, count }, ringkasan] = await Promise.all([
     Attendance.findAndCountAll({
       where: { user_id: userId },
       include: [{ model: AttendanceSession, required: true, include: [jadwalDalam(periode)] }],
@@ -526,16 +559,12 @@ const history = async (userId, query) => {
       ],
       ...options,
     }),
-    hitungSesiDitutup(periode),
-    hitungPerStatus('user_id', {
-      where: { user_id: userId },
-      include: presensiSesiDitutup(periode),
-    }),
+    ringkasanUser(userId, periode),
   ]);
 
   return {
     periode,
-    ringkasan: denganPersentase(totalSesi, jumlah.get(userId)),
+    ringkasan,
     items: rows.map((row) => {
       const { tanggal, jam_mulai, jam_selesai, lokasi } = toJadwal(row.AttendanceSession.Schedule);
       return {
@@ -559,6 +588,8 @@ module.exports = {
   createRecord,
   updateRecord,
   recap,
+  rekapTim,
+  ringkasanUser,
   persentaseKehadiran,
   getActiveSession,
   scan,

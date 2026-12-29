@@ -325,6 +325,7 @@ const search = async (viewer, query) => {
 };
 
 module.exports = {
+  ringkasanPerPemain,
   getMatchStats,
   saveMatchStats,
   update,

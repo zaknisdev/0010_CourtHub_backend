@@ -472,6 +472,24 @@ const recap = async (query) => {
   };
 };
 
+// Satu baris per anggota per tagihan, urut jatuh tempo lalu nama
+const listPembayaran = async (query) => {
+  const rentang = filterTanggal(query);
+  const rows = await FeePayment.findAll({
+    include: [
+      ...INCLUDE_ORANG,
+      { model: Fee, required: true, where: rentang ? { jatuh_tempo: rentang } : {} },
+    ],
+    order: [
+      [Fee, 'jatuh_tempo', 'ASC'],
+      [Fee, 'id', 'ASC'],
+      [{ model: User, as: 'anggota' }, 'nama', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+  return rows.map((row) => ({ ...toPembayaran(row), tagihan: toTagihan(row.Fee) }));
+};
+
 module.exports = {
   MSG_TANPA_BUKTI,
   list,
@@ -489,4 +507,5 @@ module.exports = {
   uploadProof,
   getNamaFileBukti,
   recap,
+  listPembayaran,
 };
