@@ -1,6 +1,6 @@
 # Kesesuaian Backend dengan SRS v0.6
 
-Keadaan 28 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perilaku aplikasi Android belum diperiksa.
+Keadaan 29 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perilaku aplikasi Android belum diperiksa.
 
 ## Autentikasi (3.1)
 
@@ -114,13 +114,9 @@ Keadaan 28 Desember 2026. Yang dinilai hanya bagian backend; tampilan dan perila
 | REQ-AI-12 Layanan sibuk | Sesuai | Berlaku juga untuk galat 5xx (F34) |
 | REQ-AI-13 Cache | Sesuai | F33 |
 
-## Fitur yang API-nya belum dibuat
+## Dashboard, notifikasi, dan laporan
 
-Tabel databasenya sudah ada, tetapi endpoint-nya belum:
-
-- Dashboard dan endpoint `/api/notifications` (REQ-DSB). Notifikasi pendaftaran, jadwal, presensi, pertandingan, iuran, dan analisis AI sudah disimpan di database, tetapi belum bisa dibaca lewat API.
-
-Ekspor laporan (REQ-EXP) menulis file di Android, tetapi tetap butuh data rekap dari modul di atas.
+Endpoint `/api/dashboard`, `/api/notifications` (REQ-DSB), dan `/api/reports` (REQ-EXP) sudah ada. File CSV-nya ditulis oleh aplikasi Android. Yang belum dibuat hanya pengingat 2 jam sebelum latihan (F11).
 
 ## Keamanan (5.3)
 

@@ -11,6 +11,9 @@ Acuan: SRS v0.6 bagian 5.3 (NFR-SEC-1 s.d. NFR-SEC-8). Kelima perubahan ini tida
 
 | Endpoint | Batas | Dihitung per | Yang dihitung |
 | --- | --- | --- | --- |
+| `POST /auth/login` | 10 per menit | IP | Semua request (sejak 29 Des) |
+| `POST /auth/register` | 10 per menit | IP | Semua request (sejak 29 Des) |
+| `/ai/*` | 20 per menit | IP | Semua request (sejak 29 Des) |
 | `POST /auth/login` | 5 per 15 menit | email + IP | Hanya 401 (email/password salah) |
 | `POST /auth/login` | 50 per 15 menit | IP | Hanya 401 |
 | `POST /auth/register` | 30 per jam | IP | Semua request yang lolos validasi |
@@ -29,7 +32,7 @@ Response saat batas tercapai (disertai header `Retry-After` dan `RateLimit-*`):
 }
 ```
 
-`retryAfter` dalam detik. Selama diblokir, login dengan password yang benar pun ditolak.
+Batas per menit memakai pesan "Terlalu banyak percobaan, coba lagi sebentar lagi". `retryAfter` dalam detik. Selama diblokir, login dengan password yang benar pun ditolak.
 
 **Dampak ke aplikasi Android:** tangani status 429 dengan menampilkan `message`. Pada `/auth/refresh`, 429 bukan berarti sesi berakhir, jadi jangan menghapus token. Saat ini `TokenAuthenticator.kt` masih menghapus sesi untuk semua error HTTP saat refresh, termasuk 429 dan 500, sehingga perlu diperbaiki.
 
@@ -41,7 +44,7 @@ Response saat batas tercapai (disertai header `Retry-After` dan `RateLimit-*`):
 
 - **Awal:** tanpa header keamanan, dan `X-Powered-By: Express` terlihat.
 - **Menjadi:** header bawaan helmet terpasang (`X-Content-Type-Options`, `Content-Security-Policy`, `X-Frame-Options`, dan lain-lain), `X-Powered-By` dihilangkan.
-- **Dampak:** tidak ada untuk Android. Halaman web di origin lain tidak bisa menampilkan foto dari `/uploads` (`Cross-Origin-Resource-Policy: same-origin`); ubah pengaturan ini kalau nanti ada client web.
+- **Dampak:** tidak ada untuk Android. Sejak 29 Desember `Cross-Origin-Resource-Policy` dimatikan, jadi gambar di `/uploads` bisa dimuat dari origin lain.
 - **File:** `src/app.js`
 
 ## K3. CORS ditutup secara default
