@@ -1,18 +1,37 @@
 # CourtHub AI Backend
 
-REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya adalah aplikasi Android (Jetpack Compose). Backend ini mengurus autentikasi, data UKM, upload file, dan fitur AI.
+REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket: data anggota, jadwal latihan, presensi QR, pertandingan dan statistik, iuran, notifikasi, laporan, serta analisis pemain dengan AI. Client-nya aplikasi Android (Jetpack Compose).
+
+Ada dua role: **PENGURUS** (mengelola semua data) dan **ANGGOTA** (melihat datanya sendiri, presensi, membayar iuran).
+
+**Isi:** [Arsitektur](#arsitektur) · [Tech Stack](#tech-stack) · [Instalasi dari nol](#instalasi-dari-nol) · [Environment variable](#environment-variable) · [Menghubungkan HP](#menghubungkan-hp) · [Data demo](#data-demo) · [Endpoint](#api-auth) · [Mengganti layanan AI](#mengganti-layanan-ai) · [Database](#database) · [Status fitur](#status-fitur) · [Progres Mingguan](#progres-mingguan)
+
+## Arsitektur
+
+```
+Aplikasi Android ──HTTP/JSON + JWT──► REST API (laptop, port 3000) ──SSL──► PostgreSQL (Supabase)
+                                         │
+                                         ├──► uploads/  (foto profil & bukti bayar, di disk laptop)
+                                         └──HTTPS──► Layanan AI (Groq, Gemini, atau Ollama)
+```
+
+- API berjalan di laptop dan diakses HP lewat Wi-Fi yang sama; hanya database dan layanan AI yang ada di internet.
+- Alur satu request: `routes` → `middlewares` (token, role, validasi, rate limit) → `controllers` → `services` (aturan bisnis) → `models`.
+- Nama, NIM, email, dan no. HP tidak pernah dikirim ke layanan AI.
 
 ## Tech Stack
 
-- Node.js 22+ dan Express 5
-- Sequelize ORM + PostgreSQL (Supabase, lewat Session pooler, SSL)
-- JWT (access & refresh token), bcryptjs
-- Multer (upload file)
-- helmet & express-rate-limit (keamanan)
-- node-cron (pengingat iuran harian)
-- OpenAI SDK ke layanan AI yang kompatibel OpenAI (default Groq, `llama-3.3-70b-versatile`; bisa diganti lewat `.env`)
-- Zod (validasi JSON dari AI)
-- Nodemon & sequelize-cli (development)
+| Bagian | Paket (versi terpasang) |
+| --- | --- |
+| Runtime | Node.js 22 ke atas (diuji di 26.13) |
+| Framework | Express 5.3 |
+| Database | PostgreSQL di Supabase (Session pooler, SSL), Sequelize 6.37, pg 8.23 |
+| Autentikasi | jsonwebtoken 9.0 (access & refresh token), bcryptjs 3.0 |
+| Keamanan | helmet 9.0, express-rate-limit 8.7, cors 2.8 |
+| Upload | multer 2.5 |
+| AI | openai 7.74 (SDK untuk layanan yang kompatibel OpenAI, default Groq), zod 4.6 (validasi jawaban) |
+| Terjadwal | node-cron 4.6 (pengingat iuran harian) |
+| Development | nodemon 3.1, sequelize-cli 6.6, dotenv 18.0 |
 
 ## Struktur Folder
 
@@ -35,7 +54,8 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     │   ├── enums.js      # Nilai enum (role, status, posisi, dll.)
     │   └── match.js      # Batas roster, babak, dan skor pertandingan
     ├── config/
-    │   └── config.js     # Konfigurasi database (development & production)
+    │   ├── config.js     # Konfigurasi database (development & production)
+    │   └── env.js        # Pemeriksaan .env saat server dinyalakan
     ├── controllers/      # Ambil input & kirim response
     ├── jobs/
     │   └── feeReminder.job.js # Pengingat iuran harian (cron)
@@ -43,7 +63,7 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     │   ├── auth.js       # authenticate, authorize, requirePasswordChanged
     │   ├── errorHandler.js
     │   ├── notFound.js
-    │   ├── rateLimit.js  # Batas percobaan di endpoint auth
+    │   ├── rateLimit.js  # Batas request di endpoint auth dan AI
     │   ├── tolakBukti.js # Menutup /uploads/bukti dari akses langsung
     │   ├── uploadBukti.js # Upload bukti bayar iuran
     │   ├── uploadFoto.js # Upload foto profil
@@ -59,10 +79,12 @@ REST API untuk **CourtHub AI**, aplikasi manajemen UKM Basket. Client utamanya a
     │   └── ai/           # Client AI, anonimisasi, prompt, dan skema hasil
     ├── validators/       # Skema validasi per modul
     ├── seeders/          # Seeder akun Pengurus pertama
+    │   └── demo/         # Data demo untuk presentasi (terpisah)
     └── utils/
         ├── AppError.js    # Error dengan status HTTP
         ├── fileStorage.js # Lokasi & penghapusan file foto dan bukti bayar
-        ├── query.js      # Pagination, filter tanggal, pencarian teks
+        ├── log.js        # Mencatat error tanpa membocorkan rahasia
+        ├── query.js      # Pagination, filter tanggal & "mulai sekarang", pencarian teks
         ├── rupiah.js     # Format "Rp50.000"
         ├── tanggal.js    # Tanggal & jam WIB, format tanggal Indonesia
         ├── response.js   # Helper format response seragam
@@ -76,36 +98,115 @@ Semua response API memakai format:
 { "success": true, "message": "string", "data": null }
 ```
 
-## Menjalankan
+Error memakai format yang sama dengan `success: false`:
 
-1. Install dependency:
+| Status | Arti |
+| --- | --- |
+| 400 | Input tidak valid. `data` berisi daftar `{ field, message }` jika kesalahannya per field |
+| 401 / 403 | Belum login atau token habis / tidak berhak |
+| 404 / 409 | Data tidak ditemukan / bentrok dengan keadaan data saat ini |
+| 413 | Body lebih dari 1 MB (di luar upload file, yang batasnya 2 MB) |
+| 422, 502, 503 | Khusus analisis AI, lihat [API Analisis AI](#api-analisis-ai) |
+| 429 | Terlalu banyak percobaan. `data.retryAfter` dalam detik, kecuali kuota harian AI |
+| 500 | "Terjadi kesalahan pada server"; penyebabnya hanya ada di log server |
+
+## Instalasi dari nol
+
+Yang dibutuhkan: Git, Node.js 22 ke atas, project [Supabase](https://supabase.com) (gratis), dan API key layanan AI, mis. [Groq](https://console.groq.com/keys).
+
+1. Ambil kode dan install dependency:
    ```bash
+   git clone https://github.com/zaknisdev/0010_CourtHub_backend.git
+   cd 0010_CourtHub_backend
    npm install
    ```
-2. Salin `.env.example` ke `.env`, lalu isi nilainya (`DATABASE_URL` dari Supabase Session pooler, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `GROQ_API_KEY`):
+2. Salin `.env.example` ke `.env`, lalu isi menurut [Environment variable](#environment-variable):
    ```bash
    cp .env.example .env
    ```
-3. Jalankan server mode development:
+3. Buat tabel dan akun Pengurus pertama:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+4. Opsional, isi [data demo](#data-demo):
+   ```bash
+   npm run db:seed:demo
+   ```
+5. Jalankan server:
    ```bash
    npm run dev
    ```
-4. Cek koneksi server & database:
-   ```
-   GET http://localhost:3000/api/health
-   ```
+6. Buka `http://localhost:3000/api/health`. Jawaban "Server & database OK" berarti server dan database siap.
 
-Server listen di `0.0.0.0`, jadi HP di jaringan Wi-Fi yang sama bisa mengakses lewat `http://<IP-laptop>:3000/api`, dan emulator Android lewat `http://10.0.2.2:3000/api`.
+Kalau variabel wajib masih kosong atau port sudah dipakai, server berhenti dan menyebutkan penyebabnya. Hentikan server dengan `Ctrl+C`: request yang sedang berjalan diselesaikan dulu, lalu koneksi database ditutup.
 
-### Script lain
+## Environment variable
+
+| Variabel | Wajib | Keterangan |
+| --- | --- | --- |
+| `DATABASE_URL` | Ya | Connection string Supabase: **Connect → Session pooler** (port 5432) |
+| `JWT_SECRET` | Ya | Rahasia access token. Buat acak: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `JWT_REFRESH_SECRET` | Ya | Rahasia refresh token, harus berbeda dari `JWT_SECRET` |
+| `JWT_EXPIRES_IN` | | Umur access token, default `15m` |
+| `JWT_REFRESH_EXPIRES_IN` | | Umur refresh token, default `7d` |
+| `PORT` | | Default `3000` |
+| `AI_BASE_URL`, `AI_MODEL` | Untuk AI | Alamat dan model layanan AI, lihat [Mengganti layanan AI](#mengganti-layanan-ai) |
+| `GROQ_API_KEY` | Untuk AI | API key layanan AI yang dipakai, walau bukan Groq. Kosong: server tetap jalan dengan peringatan |
+| `AI_MOCK` | | `true` = jawaban AI tiruan, tanpa memanggil layanan |
+| `CORS_ORIGINS` | | Origin web yang diizinkan, dipisah koma. Kosongkan jika client hanya Android |
+| `TRUST_PROXY` | | Jumlah reverse proxy di depan server. Kosongkan jika tidak ada, karena IP bisa dipalsukan |
+| `ENABLE_CRON` | | `false` mematikan pengingat iuran otomatis |
+| `NODE_ENV` | | `production` menghilangkan stack trace dari log |
+| `SEED_PENGURUS_*` | Untuk `db:seed` | Nama, NIM, email, password, no. HP, dan angkatan Pengurus pertama |
+| `DEMO_PASSWORD` | Untuk `db:seed:demo` | Password semua akun demo, 8 karakter sampai 72 byte |
+
+`.env` tidak ikut di-commit. Jangan membagikan isinya.
+
+## Menghubungkan HP
+
+1. Sambungkan laptop dan HP ke Wi-Fi yang sama. Wi-Fi kampus sering memblokir koneksi antar perangkat; kalau gagal, pakai hotspot HP.
+2. Jalankan `npm run dev`. Alamat laptop tampil di baris `Network`, mis. `http://192.168.1.10:3000/api` (bisa juga dilihat dengan `ipconfig`, bagian IPv4 Address).
+3. Izinkan Node.js di firewall Windows. Saat pertama kali dijalankan Windows menanyakannya; pilih **Allow access** untuk jenis jaringan yang dipakai. Kalau dialognya terlewat, buka PowerShell **sebagai Administrator**:
+   ```powershell
+   New-NetFirewallRule -DisplayName "CourtHub API" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+   ```
+   Aturan ini berlaku untuk jaringan Private. Ubah jenis jaringan di **Settings → Network & internet → Wi-Fi → Properties**.
+4. Buka `http://<IP-laptop>:3000/api/health` di browser HP. Kalau terbuka, pakai alamat yang sama di aplikasi.
+
+IP laptop bisa berubah setiap ganti jaringan. Emulator Android memakai `http://10.0.2.2:3000/api` dan tidak butuh langkah di atas.
+
+## Script npm
 
 | Script | Fungsi |
 | --- | --- |
 | `npm start` | Menjalankan server tanpa nodemon |
-| `npm test` | Unit test statistik, anonimisasi & prompt AI, skema hasil, dan client AI (tanpa database) |
+| `npm test` | Unit test statistik, anonimisasi & prompt AI, skema hasil, client AI, dan data demo (tanpa database) |
 | `npm run db:migrate` | Menjalankan semua migration |
-| `npm run db:seed` | Menjalankan semua seeder |
+| `npm run db:seed` | Membuat akun Pengurus pertama |
+| `npm run db:seed:demo` | Mengisi data demo |
+| `npm run db:seed:demo:undo` | Menghapus data demo |
 | `npm run db:reset` | Undo semua migration, migrate ulang, lalu seed |
+
+## Data demo
+
+Isi untuk presentasi: 15 anggota aktif, 2 pendaftar, 1 Pengurus, latihan dua kali seminggu (6 minggu ke belakang dengan presensi, 2 minggu ke depan), 6 pertandingan selesai dengan statistik, 2 pertandingan terjadwal, 3 tagihan iuran, dan notifikasi. Semua orang dan tim di dalamnya fiktif.
+
+```bash
+npm run db:seed:demo        # aman dijalankan dua kali
+npm run db:seed:demo:undo   # menghapus data demo saja
+```
+
+| Akun | Role | Password |
+| --- | --- | --- |
+| `laras.kusumawardani@demo.courthub.id` | PENGURUS | `DEMO_PASSWORD` |
+| `raka.pradipta@demo.courthub.id` (dan 14 lainnya) | ANGGOTA | `DEMO_PASSWORD` |
+
+- **Penanda:** email berakhiran `@demo.courthub.id`; lokasi dan periode tagihan berawalan `[DEMO] `. Undo memakai penanda ini, jadi jangan dipakai untuk data asli.
+- **Undo** juga menghapus catatan milik akun demo di data asli, mis. presensi mereka di sesi yang dibuka saat presentasi. Data asli lainnya dan akun Pengurus asli tidak dihapus. Pembayaran asli yang diverifikasi Pengurus demo tetap LUNAS, tetapi nama verifikatornya kosong.
+- Tanggal latihan dan pertandingan dihitung dari hari seeder dijalankan. Untuk memperbaruinya, jalankan undo lalu seed lagi menjelang presentasi. Jatuh tempo tagihan tetap akhir Oktober–Desember 2026.
+- Pengurus asli ikut dihitung sebagai user AKTIF tetapi tidak punya presensi demo, jadi tampil 0% di rekap.
+- Pembayaran yang menunggu verifikasi tidak disertakan karena butuh file bukti; unggah bukti dari aplikasi untuk mendemokannya.
 
 ## API Auth
 
@@ -122,7 +223,7 @@ Base URL: `http://localhost:3000/api`. Endpoint bertanda **Bearer** butuh header
 
 Error validasi mengembalikan 400 dengan `data` berisi daftar `{ field, message }`.
 
-Password baru harus 8 karakter sampai 72 byte. Percobaan berulang di endpoint auth dibatasi: 429 dengan `data.retryAfter` (detik), mis. 5 login gagal per 15 menit untuk satu akun. Daftar batas lengkap, `CORS_ORIGINS`, dan `TRUST_PROXY` dijelaskan di [docs/perubahan/02-keamanan.md](docs/perubahan/02-keamanan.md).
+Password baru harus 8 karakter sampai 72 byte. Login dan register masing-masing maksimal 10 request per menit per IP, ditambah batas untuk percobaan yang gagal, mis. 5 login gagal per 15 menit untuk satu akun. Kalau terlampaui: 429 dengan `data.retryAfter` (detik). Daftar batas lengkap, `CORS_ORIGINS`, dan `TRUST_PROXY` dijelaskan di [docs/perubahan/02-keamanan.md](docs/perubahan/02-keamanan.md).
 
 Postman collection ada di `docs/postman/CourtHub.postman_collection.json`. Request Login dan Refresh otomatis menyimpan token ke collection variable `accessToken` / `refreshToken`; request Tambah Anggota dan Daftar Pendaftar menyimpan `memberId`.
 
@@ -310,6 +411,7 @@ Response analisis: `{ id, tipe, scope, target, match, hasil, dibuat_pada, label,
 - **Privasi:** nama, NIM, email, dan no. HP tidak pernah dikirim ke layanan AI. Pemain disebut `P1`, `P2`, dst.; yang tersimpan di database juga versi berkode. Kode diganti nama saat hasil dibaca.
 - **Cache:** jika datanya belum berubah sejak analisis terakhir, hasil tersimpan dikembalikan dengan `dariCache: true`, tanpa memakai kuota. `force: true` meminta analisis baru.
 - **Kuota:** 10 analisis baru per user per hari, reset pukul 00:00 WIB (penuh → 429). Cache dan kegagalan tidak dihitung.
+- **Rate limit:** semua `/ai/*` maksimal 20 request per menit per IP (429).
 - **Waktu tunggu:** satu panggilan AI maksimal 30 detik, dan diulang sekali jika jawabannya tidak sesuai skema. Beri client timeout minimal 70 detik.
 - **Galat:** 502 jawaban AI tetap tidak valid; 503 layanan sibuk, dengan `data.terakhir` berisi analisis terakhir yang tersimpan (atau `null`); 500 "Konfigurasi layanan AI bermasalah", periksa `.env` dan log server.
 - Notifikasi (tipe `PENGINGAT`) dikirim ke pemain jika Pengurus membuat evaluasi atau program latihan untuknya.
@@ -346,6 +448,38 @@ Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti. Seti
 3. Jika jumlah `items` sama dengan `limit`, langsung panggil lagi karena mungkin masih ada sisanya.
 
 `created_at` berformat ISO UTC. Response hanya memuat `tipe`, tanpa tautan ke data asalnya.
+
+## API Dashboard
+
+Semua endpoint butuh **Bearer** dan password sementara harus sudah diganti.
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/dashboard/pengurus` | PENGURUS | `anggota_aktif`, `pendaftar_menunggu`, `latihan_berikutnya`, `sesi_presensi_terbuka`, `rata_kehadiran_bulan_ini`, `pertandingan_berikutnya`, `rekor`, `iuran`, `notifikasi_belum_dibaca`. |
+| GET | `/dashboard/anggota` | Semua role, untuk dirinya sendiri | `latihan_berikutnya`, `sesi_presensi_terbuka` (+ `status_presensi_saya`), `kehadiran_saya`, `statistik_saya`, `pertandingan_berikutnya` (+ `saya_di_roster`), `iuran_saya`, `notifikasi_belum_dibaca`. |
+
+- Latihan, sesi, pertandingan, `statistik_saya`, dan `tagihan_terdekat` bernilai `null` jika tidak ada.
+- **Berikutnya** berarti jam mulainya belum lewat (WIB). Latihan yang sedang berjalan terlihat di `sesi_presensi_terbuka`, tanpa kode presensi.
+- **`anggota_aktif`** dan rata-rata kehadiran mencakup semua user AKTIF, termasuk Pengurus, sama seperti rekap presensi. Persentase bernilai 0 jika belum ada sesi yang ditutup.
+- **`kehadiran_saya`** memakai 30 hari terakhir: `persentase` = (`hadir` + `terlambat`) / `total_sesi`.
+- **`iuran`** memakai aturan rekap iuran: tunggakan hanya yang sudah lewat jatuh tempo. Di `iuran_saya`, `belum_lunas` mencakup semua yang belum LUNAS, dan `tagihan_terdekat` adalah yang jatuh temponya paling awal di antaranya.
+
+## API Laporan
+
+Khusus **PENGURUS**. Isinya data untuk ekspor CSV; file CSV-nya ditulis oleh aplikasi.
+
+| Method | Path | Satu baris per | Kolom | `ringkasan` |
+| --- | --- | --- | --- | --- |
+| GET | `/reports/attendance` | User AKTIF | No, Nama, NIM, Angkatan, Posisi, Total Sesi, Hadir, Terlambat, Izin, Sakit, Alpa, Persentase Kehadiran (%) | `jumlah_sesi`, `rata_kehadiran` |
+| GET | `/reports/fees` | Anggota per tagihan | No, Periode, Jatuh Tempo, Nama, NIM, Nominal (Rp), Status, Metode, Tanggal Bayar, Diverifikasi Oleh | `total_tagihan`, `total_terbayar`, `total_tunggakan`, `persentase_terbayar` |
+| GET | `/reports/stats` | Pemain yang punya statistik | No, Nama, NIM, Posisi, Games, PPG, RPG, APG, SPG, BPG, FG%, 3PT%, FT%, EFF, Total Poin | `jumlah_pertandingan`, `menang`, `kalah` |
+
+- Query `dari` dan `sampai` (YYYY-MM-DD) wajib, maksimal 366 hari termasuk kedua ujungnya; selain itu 400. `/reports/stats` juga menerima `jenis` (`SPARRING`, `LIGA`, `TURNAMEN`).
+- Rentang memakai tanggal jadwal (presensi, hanya sesi yang sudah ditutup), jatuh tempo (iuran), dan tanggal pertandingan (statistik, hanya yang SELESAI).
+- Response: `{ jenis, periode: { dari, sampai }, dibuat_pada, kolom, baris, ringkasan }`. `jenis` berisi `PRESENSI`, `IURAN`, atau `STATISTIK`; `dibuat_pada` berformat ISO UTC.
+- Angka dikirim sebagai number, NIM sebagai teks. Sel tanpa nilai berisi `""`, mis. tanggal bayar yang belum ada atau FG% tanpa percobaan tembakan.
+- Laporan statistik juga memuat pemain yang kini nonaktif; laporan presensi tidak.
+- Saat menulis CSV, aplikasi harus memberi tanda kutip pada teks yang memuat koma, kutip, atau baris baru, dan menetralkan teks yang diawali `=`, `+`, `-`, atau `@` supaya tidak dijalankan Excel sebagai rumus (nama diisi sendiri oleh pendaftar).
 
 ## Database
 
@@ -390,27 +524,46 @@ Server memakai maksimal 10 koneksi database (`src/config/config.js`), sedangkan 
 
 > `npm run db:reset` menghapus **semua** tabel beserta datanya lalu membuat ulang. Jangan dipakai di database yang sudah berisi data asli.
 
+## Status Fitur
+
+✅ selesai dan sudah diuji · ⏳ belum
+
+| Fitur | Status |
+| --- | --- |
+| Auth, profil, dan data anggota | ✅ |
+| Jadwal latihan | ✅ |
+| Pengingat 2 jam sebelum latihan | ⏳ |
+| Presensi kode/QR, izin/sakit, rekap | ✅ |
+| Pertandingan dan roster | ✅ |
+| Statistik pemain dan leaderboard | ✅ |
+| Iuran, bukti bayar, pengingat H-3 | ✅ |
+| Analisis AI | ✅ |
+| Notifikasi | ✅ |
+| Dashboard | ✅ |
+| Data laporan untuk ekspor CSV | ✅ |
+| Data demo | ✅ |
+
 ## Progres Mingguan
 
 ### Minggu 1 (15–21 Des)
 
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
-| Setup | Express, Sequelize, koneksi Supabase, migration 11 tabel, seeder Pengurus | Selesai |
-| Auth | Register, login, refresh token, logout, ganti password, middleware role | Selesai |
-| Anggota | Daftar/cari/filter, tambah, ubah, setujui/tolak pendaftar, nonaktif/aktifkan, ubah role, reset password | Selesai |
-| Keamanan | Rate limiting auth, helmet, CORS, batas panjang password, algoritma JWT dikunci | Selesai |
-| Profil | Lihat & ubah profil sendiri, upload/hapus foto (sendiri, dan anggota lain oleh Pengurus) | Selesai |
+| Setup | Express, Sequelize, koneksi Supabase, migration 11 tabel, seeder Pengurus | ✅ |
+| Auth | Register, login, refresh token, logout, ganti password, middleware role | ✅ |
+| Anggota | Daftar/cari/filter, tambah, ubah, setujui/tolak pendaftar, nonaktif/aktifkan, ubah role, reset password | ✅ |
+| Keamanan | Rate limiting auth, helmet, CORS, batas panjang password, algoritma JWT dikunci | ✅ |
+| Profil | Lihat & ubah profil sendiri, upload/hapus foto (sendiri, dan anggota lain oleh Pengurus) | ✅ |
 
 ### Minggu 2 (22–28 Des)
 
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
-| Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | Selesai, kecuali pengingat 2 jam sebelum latihan |
-| Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | Selesai |
-| Pertandingan | Daftar/cari/filter + rekor, tambah, ubah, roster, skor per babak + OT, batalkan, hapus, notifikasi | Selesai |
-| Statistik pemain | Input box score, ubah/hapus per baris, rata-rata, persentase, EFF, tren, leaderboard, pencarian, unit test | Selesai |
-| Iuran | Tagihan per periode, bukti bayar, verifikasi/tolak/tunai/koreksi, sync anggota baru, rekap & penunggak, riwayat sendiri, pengingat H-3 | Selesai |
+| Jadwal latihan | Daftar/cari/filter, kalender per bulan, tambah (termasuk berulang mingguan), ubah, batalkan, hapus, notifikasi | ✅, ⏳ pengingat 2 jam sebelum latihan |
+| Presensi | Buka/tutup sesi dengan kode & QR, scan, izin/sakit, koreksi & catat manual, rekap, riwayat sendiri | ✅ |
+| Pertandingan | Daftar/cari/filter + rekor, tambah, ubah, roster, skor per babak + OT, batalkan, hapus, notifikasi | ✅ |
+| Statistik pemain | Input box score, ubah/hapus per baris, rata-rata, persentase, EFF, tren, leaderboard, pencarian, unit test | ✅ |
+| Iuran | Tagihan per periode, bukti bayar, verifikasi/tolak/tunai/koreksi, sync anggota baru, rekap & penunggak, riwayat sendiri, pengingat H-3 | ✅ |
 
 Minggu 2 ditutup dengan lima modul: jadwal, presensi, pertandingan, statistik, dan iuran. Yang belum dibuat: pengingat 2 jam sebelum latihan.
 
@@ -418,5 +571,8 @@ Minggu 2 ditutup dengan lima modul: jadwal, presensi, pertandingan, statistik, d
 
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
-| Analisis AI | Evaluasi pemain, program latihan pemain/tim, starting five, anonimisasi, cache, kuota harian, riwayat, unit test | Selesai (lebih awal, 28 Des) |
-| Notifikasi | Riwayat + filter, jumlah belum dibaca, polling, tandai dibaca (satu/semua/per tipe), hapus | Selesai (lebih awal, 28 Des) |
+| Analisis AI | Evaluasi pemain, program latihan pemain/tim, starting five, anonimisasi, cache, kuota harian, riwayat, unit test | ✅ (lebih awal, 28 Des) |
+| Notifikasi | Riwayat + filter, jumlah belum dibaca, polling, tandai dibaca (satu/semua/per tipe), hapus | ✅ (lebih awal, 28 Des) |
+| Dashboard | Ringkasan untuk Pengurus dan untuk anggota | ✅ (29 Des) |
+| Laporan | Data ekspor CSV presensi, iuran, dan statistik per rentang tanggal | ✅ (29 Des) |
+| Finishing | Batas request per menit, pesan error seragam, pemeriksaan `.env`, berhenti dengan rapi, data demo, regresi semua modul, dokumentasi | ✅ (29 Des) |
