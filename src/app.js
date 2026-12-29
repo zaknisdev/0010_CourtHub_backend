@@ -14,6 +14,8 @@ const notFound = require('./middlewares/notFound');
 const tolakBukti = require('./middlewares/tolakBukti');
 const errorHandler = require('./middlewares/errorHandler');
 
+const BATAS_BODY = '1mb';
+
 const app = express();
 
 // Di belakang reverse proxy, isi TRUST_PROXY dengan jumlah proxy supaya req.ip berisi IP client
@@ -28,10 +30,11 @@ const corsOrigins = (process.env.CORS_ORIGINS || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(helmet());
+// crossOriginResourcePolicy dimatikan supaya gambar di /uploads bisa dimuat dari origin lain
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: corsOrigins }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: BATAS_BODY }));
+app.use(express.urlencoded({ extended: true, limit: BATAS_BODY }));
 app.use('/uploads', tolakBukti);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
