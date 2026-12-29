@@ -1,5 +1,7 @@
 const express = require('express');
 const { sequelize } = require('../models');
+const AppError = require('../utils/AppError');
+const { catatError } = require('../utils/log');
 const { success } = require('../utils/response');
 const aiRoutes = require('./ai.routes');
 const attendanceRoutes = require('./attendance.routes');
@@ -16,14 +18,13 @@ const statRoutes = require('./stat.routes');
 
 const router = express.Router();
 
-router.get('/health', async (req, res, next) => {
+router.get('/health', async (req, res) => {
   try {
     await sequelize.authenticate();
     return success(res, 'Server & database OK', { time: new Date().toISOString() });
   } catch (err) {
-    err.status = 503;
-    err.message = `Database tidak dapat diakses: ${err.message}`;
-    return next(err);
+    catatError('Koneksi database', err);
+    throw new AppError('Database tidak dapat diakses', 503);
   }
 });
 
