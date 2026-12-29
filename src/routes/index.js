@@ -10,6 +10,7 @@ const matchRoutes = require('./match.routes');
 const memberRoutes = require('./member.routes');
 const notificationRoutes = require('./notification.routes');
 const profileRoutes = require('./profile.routes');
+const reportRoutes = require('./report.routes');
 const scheduleRoutes = require('./schedule.routes');
 const statRoutes = require('./stat.routes');
 
@@ -37,5 +38,6 @@ router.use('/fees', feeRoutes);
 router.use('/ai', aiRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/reports', reportRoutes);
 
 module.exports = router;
