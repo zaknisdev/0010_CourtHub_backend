@@ -4613,6 +4613,258 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Dashboard & Laporan",
+      "item": [
+        {
+          "name": "Dashboard Pengurus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/pengurus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "pengurus"
+              ]
+            },
+            "description": "Khusus Pengurus."
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard Anggota",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/anggota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "anggota"
+              ]
+            },
+            "description": "Semua role, untuk dirinya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Laporan Presensi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const { kolom, baris } = pm.response.json().data;",
+                  "  pm.test(\"Panjang baris sama dengan kolom\", () => baris.forEach((b) => pm.expect(b.length).to.eql(kolom.length)));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/attendance?dari=2026-12-01&sampai=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. dari dan sampai wajib, maksimal 366 hari."
+          },
+          "response": []
+        },
+        {
+          "name": "Laporan Iuran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const { kolom, baris } = pm.response.json().data;",
+                  "  pm.test(\"Panjang baris sama dengan kolom\", () => baris.forEach((b) => pm.expect(b.length).to.eql(kolom.length)));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/fees?dari=2026-12-01&sampai=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "fees"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. Rentang memakai jatuh tempo."
+          },
+          "response": []
+        },
+        {
+          "name": "Laporan Statistik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const { kolom, baris } = pm.response.json().data;",
+                  "  pm.test(\"Panjang baris sama dengan kolom\", () => baris.forEach((b) => pm.expect(b.length).to.eql(kolom.length)));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/stats?dari=2026-12-01&sampai=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "stats"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "jenis",
+                  "value": "LIGA",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Khusus Pengurus. jenis opsional: SPARRING, LIGA, TURNAMEN."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
