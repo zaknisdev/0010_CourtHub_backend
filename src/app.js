@@ -9,12 +9,15 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 const routes = require('./routes');
+const { sequelize } = require('./models');
 const { jadwalkanPengingat } = require('./jobs/feeReminder.job');
 const notFound = require('./middlewares/notFound');
 const tolakBukti = require('./middlewares/tolakBukti');
 const errorHandler = require('./middlewares/errorHandler');
+const { catatError } = require('./utils/log');
 
 const BATAS_BODY = '1mb';
+const BATAS_MATI_MS = 10 * 1000;
 
 const app = express();
 
@@ -52,7 +55,16 @@ const getLanAddresses = () =>
     .filter((iface) => iface && iface.family === 'IPv4' && !iface.internal)
     .map((iface) => iface.address);
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, (err) => {
+  // Express 5 mengirim kegagalan listen ke callback ini
+  if (err) {
+    console.error(
+      err.code === 'EADDRINUSE'
+        ? `Port ${PORT} sudah dipakai program lain. Tutup program itu atau ganti PORT di .env.`
+        : `Server gagal dijalankan: ${err.message}`
+    );
+    process.exit(1);
+  }
   console.log('CourtHub AI Backend berjalan:');
   console.log(`  Local   : http://localhost:${PORT}/api`);
   getLanAddresses().forEach((ip) => console.log(`  Network : http://${ip}:${PORT}/api`));
@@ -60,5 +72,39 @@ app.listen(PORT, HOST, () => {
 });
 
 if (process.env.ENABLE_CRON !== 'false') jadwalkanPengingat();
+
+// ---------- berhenti dengan rapi ----------
+
+let sedangBerhenti = false;
+
+// Request yang sedang berjalan diselesaikan dulu, baru koneksi database ditutup
+const berhenti = (alasan, kodeKeluar) => {
+  if (sedangBerhenti) return;
+  sedangBerhenti = true;
+  console.log(`${alasan}: server dihentikan...`);
+  setTimeout(() => {
+    console.error('Belum selesai setelah 10 detik, dihentikan paksa');
+    process.exit(1);
+  }, BATAS_MATI_MS).unref();
+
+  server.close(async () => {
+    try {
+      await sequelize.close();
+      console.log('Server dan koneksi database ditutup');
+    } catch (err) {
+      catatError('Menutup koneksi database', err);
+    }
+    process.exit(kodeKeluar);
+  });
+};
+
+process.on('SIGINT', () => berhenti('SIGINT', 0));
+process.on('SIGTERM', () => berhenti('SIGTERM', 0));
+process.on('unhandledRejection', (alasan) => catatError('unhandledRejection', alasan));
+// Keadaan proses tidak bisa dipercaya lagi setelah ini, jadi dicatat lalu berhenti dengan rapi
+process.on('uncaughtException', (err) => {
+  catatError('uncaughtException', err);
+  berhenti('uncaughtException', 1);
+});
 
 module.exports = app;
