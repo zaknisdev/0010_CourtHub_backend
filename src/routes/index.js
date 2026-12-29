@@ -4,6 +4,7 @@ const { success } = require('../utils/response');
 const aiRoutes = require('./ai.routes');
 const attendanceRoutes = require('./attendance.routes');
 const authRoutes = require('./auth.routes');
+const dashboardRoutes = require('./dashboard.routes');
 const feeRoutes = require('./fee.routes');
 const matchRoutes = require('./match.routes');
 const memberRoutes = require('./member.routes');
@@ -35,5 +36,6 @@ router.use('/stats', statRoutes);
 router.use('/fees', feeRoutes);
 router.use('/ai', aiRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 module.exports = router;
