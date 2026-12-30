@@ -3,7 +3,7 @@
 Folder ini mencatat hal-hal di backend yang dibuat berbeda dari, atau ditambahkan di luar, rancangan awal, beserta alasannya.
 
 - **Acuan:** `SRS_CourtHub_AI_v0.6.pdf` (9 Desember 2026)
-- **Cakupan:** backend (`0010_CourtHub_backend`), keadaan 28 Desember 2026. Aplikasi Android belum dibandingkan dengan SRS.
+- **Cakupan:** backend (`0010_API_CourtHub`), keadaan 28 Desember 2026. Aplikasi Android belum dibandingkan dengan SRS.
 - **Lokasi:** `D:\Projects\perubahan` (bersama SRS) dan salinannya di `docs/perubahan` dalam repo backend. Kalau salah satu diubah, salin juga ke yang lain.
 
 | Dokumen | Isi |

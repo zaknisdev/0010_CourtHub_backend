@@ -116,8 +116,8 @@ Yang dibutuhkan: Git, Node.js 22 ke atas, project [Supabase](https://supabase.co
 
 1. Ambil kode dan install dependency:
    ```bash
-   git clone https://github.com/zaknisdev/0010_CourtHub_backend.git
-   cd 0010_CourtHub_backend
+   git clone https://github.com/zaknisdev/0010_API_CourtHub.git
+   cd 0010_API_CourtHub
    npm install
    ```
 2. Salin `.env.example` ke `.env`, lalu isi menurut [Environment variable](#environment-variable):

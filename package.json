@@ -1,5 +1,5 @@
 {
-  "name": "0010_courthub_backend",
+  "name": "0010_api_courthub",
   "version": "1.0.0",
   "description": "",
   "main": "src/app.js",
@@ -15,16 +15,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zaknisdev/0010_CourtHub_backend.git"
+    "url": "git+https://github.com/zaknisdev/0010_API_CourtHub.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/zaknisdev/0010_CourtHub_backend/issues"
+    "url": "https://github.com/zaknisdev/0010_API_CourtHub/issues"
   },
-  "homepage": "https://github.com/zaknisdev/0010_CourtHub_backend#readme",
+  "homepage": "https://github.com/zaknisdev/0010_API_CourtHub#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
