@@ -576,3 +576,58 @@ Minggu 2 ditutup dengan lima modul: jadwal, presensi, pertandingan, statistik, d
 | Dashboard | Ringkasan untuk Pengurus dan untuk anggota | ✅ (29 Des) |
 | Laporan | Data ekspor CSV presensi, iuran, dan statistik per rentang tanggal | ✅ (29 Des) |
 | Finishing | Batas request per menit, pesan error seragam, pemeriksaan `.env`, berhenti dengan rapi, data demo, regresi semua modul, dokumentasi | ✅ (29 Des) |
+
+### Progres commit
+
+Dikelompokkan menurut tanggal commit, sampai 29 Desember 2026. Daftar terbaru ada di [riwayat commit](https://github.com/zaknisdev/0010_API_CourtHub/commits/main).
+
+| Minggu | Jumlah commit | Fokus |
+| --- | --- | --- |
+| Minggu 1 (15–21 Des) | 4 | Setup, database, dan auth |
+| Minggu 2 (22–28 Des) | 11 | Modul fitur, dari anggota sampai notifikasi |
+| Minggu 3 (29 Des – 4 Jan) | 14 | Dashboard, laporan, finishing, dan dokumentasi |
+| **Total** | **29** | |
+
+**Minggu 1 (15–21 Des)**
+
+| Tanggal | Commit | Pesan |
+| --- | --- | --- |
+| 15 Des | [`da0f4ec`](https://github.com/zaknisdev/0010_API_CourtHub/commit/da0f4ec) | Initial commit |
+| 15 Des | [`cb11d08`](https://github.com/zaknisdev/0010_API_CourtHub/commit/cb11d08) | backend: setup Express, Sequelize, koneksi Supabase |
+| 15 Des | [`d4832cf`](https://github.com/zaknisdev/0010_API_CourtHub/commit/d4832cf) | backend: migration 11 tabel, model, dan seeder Pengurus |
+| 15 Des | [`9280a83`](https://github.com/zaknisdev/0010_API_CourtHub/commit/9280a83) | backend: auth register, login, refresh token, logout, middleware role |
+
+**Minggu 2 (22–28 Des)**
+
+| Tanggal | Commit | Pesan |
+| --- | --- | --- |
+| 26 Des | [`21f2582`](https://github.com/zaknisdev/0010_API_CourtHub/commit/21f2582) | backend: modul data anggota (CRUD, approve/reject, aktif/nonaktif, role, reset password) |
+| 26 Des | [`3daea06`](https://github.com/zaknisdev/0010_API_CourtHub/commit/3daea06) | backend: modul profil, jadwal latihan, dan penguatan keamanan |
+| 26 Des | [`abbfa6b`](https://github.com/zaknisdev/0010_API_CourtHub/commit/abbfa6b) | backend: modul presensi (sesi, scan QR/kode, izin/sakit, koreksi, rekap, riwayat) |
+| 26 Des | [`e29fcaf`](https://github.com/zaknisdev/0010_API_CourtHub/commit/e29fcaf) | backend: modul pertandingan (roster, skor per babak, rekor, batal, hapus) |
+| 26 Des | [`bd691a0`](https://github.com/zaknisdev/0010_API_CourtHub/commit/bd691a0) | backend: notifikasi saat pertandingan terjadwal diubah atau dihapus |
+| 27 Des | [`1e0c6cc`](https://github.com/zaknisdev/0010_API_CourtHub/commit/1e0c6cc) | backend: modul statistik pemain (box score, rata-rata, EFF, tren, leaderboard) |
+| 27 Des | [`fb6e136`](https://github.com/zaknisdev/0010_API_CourtHub/commit/fb6e136) | backend: tolak statistik dengan tembakan 2 angka yang mustahil |
+| 27 Des | [`086242a`](https://github.com/zaknisdev/0010_API_CourtHub/commit/086242a) | backend: modul iuran (tagihan, bukti bayar, verifikasi, rekap, pengingat) |
+| 28 Des | [`fc4d295`](https://github.com/zaknisdev/0010_API_CourtHub/commit/fc4d295) | backend: modul analisis AI (evaluasi, program latihan, starting five) |
+| 28 Des | [`f035982`](https://github.com/zaknisdev/0010_API_CourtHub/commit/f035982) | docs: catatan perubahan modul iuran dan analisis AI |
+| 28 Des | [`da042e5`](https://github.com/zaknisdev/0010_API_CourtHub/commit/da042e5) | backend: modul notifikasi (riwayat, belum dibaca, polling, tandai dibaca, hapus) |
+
+**Minggu 3 (29 Des – 4 Jan)**
+
+| Tanggal | Commit | Pesan |
+| --- | --- | --- |
+| 29 Des | [`6993957`](https://github.com/zaknisdev/0010_API_CourtHub/commit/6993957) | backend: ringkasan per modul untuk dashboard dan laporan |
+| 29 Des | [`8735b8b`](https://github.com/zaknisdev/0010_API_CourtHub/commit/8735b8b) | backend: modul dashboard (Pengurus dan anggota) |
+| 29 Des | [`d6614ef`](https://github.com/zaknisdev/0010_API_CourtHub/commit/d6614ef) | backend: modul laporan (data ekspor CSV presensi, iuran, statistik) |
+| 29 Des | [`593dd55`](https://github.com/zaknisdev/0010_API_CourtHub/commit/593dd55) | docs: koleksi Postman untuk dashboard dan laporan |
+| 29 Des | [`6ce232a`](https://github.com/zaknisdev/0010_API_CourtHub/commit/6ce232a) | backend: catat error tanpa membocorkan rahasia |
+| 29 Des | [`eb0c895`](https://github.com/zaknisdev/0010_API_CourtHub/commit/eb0c895) | backend: seragamkan semua response error |
+| 29 Des | [`e826d3e`](https://github.com/zaknisdev/0010_API_CourtHub/commit/e826d3e) | backend: batas request per menit di login, register, dan AI |
+| 29 Des | [`2110450`](https://github.com/zaknisdev/0010_API_CourtHub/commit/2110450) | backend: periksa environment variable saat server dinyalakan |
+| 29 Des | [`88a5e7a`](https://github.com/zaknisdev/0010_API_CourtHub/commit/88a5e7a) | backend: batas body 1 MB dan gambar /uploads bisa dimuat dari origin lain |
+| 29 Des | [`78ee075`](https://github.com/zaknisdev/0010_API_CourtHub/commit/78ee075) | backend: berhenti dengan rapi dan tangani error tingkat proses |
+| 29 Des | [`eebbda7`](https://github.com/zaknisdev/0010_API_CourtHub/commit/eebbda7) | chore: npm audit fix tanpa breaking change |
+| 29 Des | [`9120643`](https://github.com/zaknisdev/0010_API_CourtHub/commit/9120643) | backend: seeder data demo untuk presentasi |
+| 29 Des | [`c7daebe`](https://github.com/zaknisdev/0010_API_CourtHub/commit/c7daebe) | docs: README final (instalasi, environment, koneksi HP, data demo, status fitur) |
+| 29 Des | [`de55513`](https://github.com/zaknisdev/0010_API_CourtHub/commit/de55513) | docs: perbarui catatan keamanan dan kesesuaian SRS |
